@@ -8,7 +8,7 @@
 .parameter-help:hover span,.parameter-help button[aria-expanded=true]+span{display:block}
 .settings input[aria-invalid=true],.settings select[aria-invalid=true]{border-color:var(--accent)}
 .settings :disabled{opacity:.65}.settings .settings-warning{grid-column:1/-1;color:var(--accent)}
-</style></head><body><main><header><div class="eyebrow">CREATURE DESIGN LAB / VOL. 01</div><h1>妖怪創造 GENERATOR</h1><p class="muted">異質な要素を融合し、実在感のある妖怪の設計指示をつくる。</p></header><div class="layout"><section class="panel"><h2>01 / 創造素材</h2><p class="muted">各項目を選択。自由入力は選択内容を上書きします。固定した項目はランダム生成の対象外です。</p><div class="actions"><button id="random" class="primary">ランダムに組み合わせる</button><button id="reset">初期設定に戻す</button></div><div class="fields" id="fields"></div><details><summary>撮影・Midjourney設定</summary><div class="settings" id="settings">
+</style></head><body><main><header><div class="eyebrow">CREATURE DESIGN LAB / VOL. 01</div><h1>妖怪創造 GENERATOR</h1><p class="muted">異質な要素を融合し、実在感のある妖怪の設計指示をつくる。</p></header><div class="layout"><section class="panel"><h2>01 / 創造素材</h2><p class="muted">各項目を選択。自由入力は選択内容を上書きします。固定した項目はランダム生成の対象外です。</p><div class="actions"><button id="random" class="primary">ランダムに組み合わせる</button><button id="reset">初期設定に戻す</button></div><div class="fields" id="fields"></div><h3 class="section">動物・昆虫のモチーフ</h3><div class="fields" id="animalFields"></div><details><summary>撮影・Midjourney設定</summary><div class="settings" id="settings">
 <label>Midjourneyモデル<select id="model"><option value="6.1" selected>V6.1</option><option value="7">V7</option><option value="8.1">V8.1</option><option value="8.2">V8.2</option></select></label>
 <label>プリセット<select id="preset"><option value="">カスタム</option><option value="realistic">写実妖怪</option><option value="unusual">異形強め</option><option value="experimental">超実験的</option><option value="guide">図鑑用</option><option value="standing">全身立ち絵用</option></select></label>
 <label>アスペクト比<select id="ar"><option>1:1</option><option>2:3</option><option>3:2</option><option>4:5</option><option>5:4</option><option>16:9</option><option selected>9:16</option></select></label>
@@ -21,7 +21,9 @@
 <label class="wide">No（除外する要素）<input id="no" type="text" placeholder="例：text, logo, extra limbs"></label>
 <label class="toggle"><input id="styleRaw" type="checkbox"> Style Raw</label>
 <label class="toggle"><input id="tile" type="checkbox"> Tile（シームレス模様）</label>
-<label>撮影構図<select id="shot"><option>全身像・環境込み</option><option>顔や頭部の接写</option><option>ローアングル・巨大感</option><option>遠景・目撃写真風</option><option>正面・側面の設定資料風</option></select></label><small id="settingsWarning" class="settings-warning" role="status" hidden></small></div></details><label for="extra" class="label section">追加指示（任意）</label><textarea id="extra" placeholder="例：人間の顔は付けない。手足は非対称。雪の反射光を強調。"></textarea></section><section class="panel"><h2>02 / 生成指示</h2><div class="tabs"><button id="chatTab" aria-selected="true">ChatGPT用</button><button id="mjTab" aria-selected="false">Midjourney簡易版</button></div><p class="muted" id="modeNote">ChatGPTで妖怪の名称・設定・英語プロンプトを生成するための指示文です。</p><textarea class="output" id="output" readonly aria-label="生成されたプロンプト"></textarea><div class="actions"><button class="primary" id="copy">プロンプトをコピー</button><a class="action" id="openChat" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPTを開く ↗</a><button id="download">テキスト保存</button><button id="save">履歴に保存</button></div><div class="notice" id="notice" role="status"></div><small>AI・APIへの自動送信は行いません。コピーして各サービスへ貼り付けてください。簡易版は定型英語の組み合わせで、自由入力・追加指示は原文のままです。</small></section></div><section class="panel section"><h2>03 / 生成履歴・お気に入り</h2><div class="actions"><button id="filter">お気に入りのみ表示</button><button id="export">履歴をバックアップ（JSON）</button><button id="importBtn">履歴を読み込む</button><input type="file" id="importFile" accept=".json,application/json" hidden></div><div id="history" class="history"></div><p class="muted"><small>履歴はこのブラウザ内に保存します。別のPC・ブラウザへの移行やデータ消失に備え、JSONでバックアップしてください。</small></p></section></main>
+<label>体の大きさ<select id="bodySize"><option value="">指定なし</option><option>指先サイズ（約1〜5 cm）</option><option>手のひらサイズ（約10〜20 cm）</option><option>小型（約30〜60 cm）</option><option>中型（約1 m）</option><option>人間大（約1.5〜2 m）</option><option>大型（約3〜5 m）</option><option>巨大（約10〜30 m）</option><option>超巨大（約100 m以上）</option></select></label>
+<label>描写の精細さ<select id="detailLevel"><option value="">指定なし</option><option>4K</option><option>8K</option></select></label>
+<label>撮影構図<select id="shot"><option>全身像・環境込み</option><option>顔や頭部の接写</option><option>ローアングル・巨大感</option><option>遠景・目撃写真風</option><option>正面・側面の設定資料風</option><option>背景なしのキャラクターシート</option></select></label><small id="settingsWarning" class="settings-warning" role="status" hidden></small></div></details><label for="extra" class="label section">追加指示（任意）</label><textarea id="extra" placeholder="例：人間の顔は付けない。手足は非対称。雪の反射光を強調。"></textarea></section><section class="panel"><h2>02 / 生成指示</h2><div class="tabs"><button id="chatTab" aria-selected="true">ChatGPT用</button><button id="mjTab" aria-selected="false">Midjourney簡易版</button></div><p class="muted" id="modeNote">ChatGPTで妖怪の名称・設定・英語プロンプトを生成するための指示文です。</p><textarea class="output" id="output" readonly aria-label="生成されたプロンプト"></textarea><div class="actions"><button class="primary" id="copy">プロンプトをコピー</button><a class="action" id="openChat" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPTを開く ↗</a><button id="download">テキスト保存</button><button id="save">履歴に保存</button></div><div class="notice" id="notice" role="status"></div><small>AI・APIへの自動送信は行いません。コピーして各サービスへ貼り付けてください。簡易版は定型英語の組み合わせで、自由入力・追加指示は原文のままです。</small></section></div><section class="panel section"><h2>03 / 生成履歴・お気に入り</h2><div class="actions"><button id="filter">お気に入りのみ表示</button><button id="export">履歴をバックアップ（JSON）</button><button id="importBtn">履歴を読み込む</button><input type="file" id="importFile" accept=".json,application/json" hidden></div><div id="history" class="history"></div><p class="muted"><small>履歴はこのブラウザ内に保存します。別のPC・ブラウザへの移行やデータ消失に備え、JSONでバックアップしてください。</small></p></section></main>
 <script>
 'use strict';
 const visualStyles={
@@ -41,20 +43,26 @@ const visualStyles={
     detail:'布地の質感、縫い目、綿の入った柔らかな形状'
   }
 };
+const animalMotifs='狼:wolf|狐:fox|牛:bull or cow|トラ:tiger|ライオン:lion|ヒョウ:leopard|ユキヒョウ:snow leopard|クマ:bear|イノシシ:wild boar|シカ:deer|ヘラジカ:moose|バイソン:bison|馬:horse|サイ:rhinoceros|ゾウ:elephant|カバ:hippopotamus|ゴリラ:gorilla|ハイエナ:hyena|センザンコウ:pangolin|コウモリ:bat|鴉:raven|ワシ:eagle|フクロウ:owl|ヒクイドリ:cassowary|ハシビロコウ:shoebill|ワニ:crocodile|コモドオオトカゲ:Komodo dragon|ヘビ:snake|カミツキガメ:snapping turtle|ウーパールーパー:axolotl|サメ:shark|シュモクザメ:hammerhead shark|クジラ:whale|シャチ:orca|マンタ:manta ray|深海魚:deep-sea fish|チョウチンアンコウ:deep-sea anglerfish|魚群:school of fish|クラゲ:jellyfish|タコ:octopus|ダイオウイカ:giant squid|カニ:crab|オウムガイ:nautilus|蛾:moth|カマキリ:praying mantis|カブトムシ:rhinoceros beetle|クワガタムシ:stag beetle|トンボ:dragonfly|セミ:cicada|蜂:wasp|ムカデ:centipede|クモ:spider|サソリ:scorpion';
+const originalFieldCount=7;
+const bodyScales=['','fingertip-sized, about 1–5 cm','palm-sized, about 10–20 cm','small, about 30–60 cm','medium-sized, about 1 m','human-sized, about 1.5–2 m','large, about 3–5 m','giant, about 10–30 m','colossal, roughly 100 m or more'];
+const sheetShot='背景なしのキャラクターシート';
 const definitions=[
-['基本属性A','能面:Noh theater mask|人間:human|老人:elderly human|影:shadow|狼:wolf|狐:fox|鴉:raven|深海魚:deep-sea fish|クラゲ:jellyfish|タコ:octopus|蛾:moth|カマキリ:praying mantis|ムカデ:centipede|蜂:wasp|古木:ancient tree|菌類:fungus|蔓植物:creeping vine|岩石:rock|雲:cloud|雷:lightning|機械:machine|歯車:gears|自動販売機:vending machine|信号機:traffic light|踏切:railroad crossing|公衆電話:public telephone|街灯:street lamp|鳥居:torii gate|鏡:mirror|傘:umbrella|人形:doll|時計:clock|古いテレビ:vintage television'],
-['基本属性B','孤独:loneliness|恐怖:fear|執念:obsession|記憶:memory|怒り:rage|時間:time|忘却:oblivion|嫉妬:envy|悲哀:grief|罪悪感:guilt|喪失:loss|夢:dreams|沈黙:silence|欲望:desire|無意識:the subconscious|老い:aging|虚無:emptiness|祈り:prayer|反復:repetition|幻覚:hallucination|郷愁:nostalgia|拒絶:rejection|絶望:despair|境界:liminality|電気:electricity|磁力:magnetism|重力:gravity|霧:mist|炎:fire|水流:flowing water|骨:bone|錆:rust|金属疲労:metal fatigue|根:roots|羽根:feathers|魚群:school of fish|微生物:microorganisms'],
+['基本属性A','能面:Noh theater mask|人間:human|老人:elderly human|影:shadow|古木:ancient tree|菌類:fungus|蔓植物:creeping vine|岩石:rock|雲:cloud|雷:lightning|機械:machine|歯車:gears|自動販売機:vending machine|信号機:traffic light|踏切:railroad crossing|公衆電話:public telephone|街灯:street lamp|鳥居:torii gate|鏡:mirror|傘:umbrella|人形:doll|時計:clock|古いテレビ:vintage television'],
+['基本属性B','孤独:loneliness|恐怖:fear|執念:obsession|記憶:memory|怒り:rage|時間:time|忘却:oblivion|嫉妬:envy|悲哀:grief|罪悪感:guilt|喪失:loss|夢:dreams|沈黙:silence|欲望:desire|無意識:the subconscious|老い:aging|虚無:emptiness|祈り:prayer|反復:repetition|幻覚:hallucination|郷愁:nostalgia|拒絶:rejection|絶望:despair|境界:liminality|電気:electricity|磁力:magnetism|重力:gravity|霧:mist|炎:fire|水流:flowing water|骨:bone|錆:rust|金属疲労:metal fatigue|根:roots|羽根:feathers|微生物:microorganisms'],
 ['身体構造','空洞:hollow body|多関節:many articulated joints|無数の眼:countless eyes|左右非対称:asymmetrical anatomy|浮遊する断片:floating body fragments|環状骨格:ring-shaped skeleton|逆関節:reverse-jointed limbs|触手状の四肢:tentacle-like limbs|多層外殻:layered exoskeleton|分裂した胴体:segmented torso|顔のない頭部:faceless head|可変骨格:mutable skeleton|極端に細長い体:extremely elongated body|群体構造:colonial body plan|内臓が発光する半透明体:translucent anatomy with glowing internal organs|根のような脚:root-like legs|折り畳み式の身体:folding body|巨大な単眼:single enormous eye|頭部と胴体の逆転:inverted head and torso|空中に連なる輪:floating chain of rings'],
 ['材質・質感','錆鉄:rusted iron|陶器:ceramic|腐木:rotting wood|透明ガラス:clear glass|黒曜石:obsidian|乾燥した皮膚:desiccated skin|湿った粘膜:wet membrane|風化した石:weathered stone|朽ちた布:decayed textile|青銅:oxidized bronze|氷晶:ice crystals|苔:moss|貝殻:seashell|炭化した木:charred wood|半透明樹脂:translucent resin|液体金属:liquid metal|古い和紙:aged washi paper|油膜:iridescent oil film|砂塵:compacted dust|真珠層:nacre|劣化したゴム:degraded rubber|磨かれた骨:polished bone|菌糸:mycelium'],
 ['特殊能力','再生:regeneration|擬態:camouflage|時間停止:time suspension|記憶吸収:memory absorption|透明化:invisibility|影の分離:shadow separation|重力反転:gravity inversion|音を奪う:absorbing sound|物体の風化促進:accelerated weathering|夢への侵入:dream intrusion|姿の複製:self replication|空間の折り曲げ:spatial distortion|幻影生成:illusion projection|温度吸収:heat absorption|金属を操る:metal manipulation|植物を成長させる:accelerated plant growth|磁力操作:magnetic manipulation|身体の断片化:body fragmentation|光の吸収:light absorption|過去の残像を映す:projection of past events'],
 ['出現場所','雪山:snow-covered mountain|廃校:abandoned school|地下鉄:deserted subway|樹海:dense forest|海底:sea floor|廃工場:abandoned factory|山村:remote mountain village|神社:isolated Shinto shrine|団地:old housing complex|港:industrial harbor|竹林:bamboo grove|地下道:underground passage|商店街:deserted shopping arcade|水没した街:flooded town|古い病院:abandoned hospital|高架下:under a railway viaduct|ダム:remote dam|深夜の踏切:railroad crossing at night|霧の田園:misty countryside|洞窟:limestone cave|廃墟の遊園地:abandoned amusement park|屋上:urban rooftop'],
-['造形コンセプト','超現実的:surreal photorealism|生物学的リアル:biologically plausible creature design|機械有機融合:biomechanical fusion|民俗ホラー:Japanese folk horror|異形の美:uncanny elegance|実在生物の発見記録:cryptozoological documentation|自然現象の具現化:embodied natural phenomenon|都市伝説の目撃写真:urban legend eyewitness photography|静謐な不気味さ:quiet uncanny atmosphere|古代遺物の生命化:living ancient artifact|巨大建造物の生命化:living monumental architecture|極端なミニマリズム:extreme minimalist anatomy|不穏な神聖さ:ominous sacred presence|深海生物的進化:deep-sea evolutionary anatomy|'+Object.entries(visualStyles).map(([ja,{en}])=>ja+':'+en).join('|')]
+['造形コンセプト','超現実的:surreal photorealism|生物学的リアル:biologically plausible creature design|機械有機融合:biomechanical fusion|民俗ホラー:Japanese folk horror|異形の美:uncanny elegance|実在生物の発見記録:cryptozoological documentation|自然現象の具現化:embodied natural phenomenon|都市伝説の目撃写真:urban legend eyewitness photography|静謐な不気味さ:quiet uncanny atmosphere|古代遺物の生命化:living ancient artifact|巨大建造物の生命化:living monumental architecture|極端なミニマリズム:extreme minimalist anatomy|不穏な神聖さ:ominous sacred presence|深海生物的進化:deep-sea evolutionary anatomy|'+Object.entries(visualStyles).map(([ja,{en}])=>ja+':'+en).join('|')],
+['動物・昆虫A',animalMotifs],
+['動物・昆虫B',animalMotifs]
 ].map(([label,raw])=>({label,options:raw.split('|').map(x=>{const [ja,en]=x.split(':');return{ja,en}})}));
 // Both basic attributes may be physical, abstract, or environmental.
 const basicUnion=[...definitions[0].options,...definitions[1].options];definitions.slice(0,2).forEach(d=>{const seen=new Set(d.options.map(o=>o.ja));d.options.push(...basicUnion.filter(o=>!seen.has(o.ja)))});
 const $=id=>document.getElementById(id),storageKey='yokai-generator-history-v1';
 const numberFields=['stylize','chaos','weird','seed','stop'];
-const valueFields=['model','preset','ar',...numberFields,'quality','no','shot','extra'];
+const valueFields=['model','preset','ar',...numberFields,'quality','no','bodySize','detailLevel','shot','extra'];
 const toggleFields=['styleRaw','tile'];
 const defaultSettings=Object.fromEntries([
   ...valueFields.map(key=>[key,$(key).value]),
@@ -88,6 +96,8 @@ const help={
   no:'画像から除外したいものをカンマで区切ります。例：text, logo, extra limbs。',
   styleRaw:'モデルの自動演出を抑えます。例：写実写真風にしたいときはオン。',
   tile:'端がつながる繰り返し模様を作ります。例：和柄の背景素材ならオン。',
+  bodySize:'妖怪の実際の体格を指定します。例：手のひらサイズ（約10〜20 cm）。',
+  detailLevel:'描写の精細さの目安です。例：8K相当の細部描写。画像のピクセル数は生成サービス側で調整してください。',
   shot:'被写体の見せ方を指定します。例：目撃写真なら「遠景・目撃写真風」。'
 };
 for(const [key,description] of Object.entries(help)){
@@ -135,7 +145,7 @@ try{
   const data=JSON.parse(localStorage.getItem(storageKey)||'[]');
   if(Array.isArray(data))history=data.filter(validRecord).slice(0,300);
 }catch(e){}
-const fields=$('fields');definitions.forEach((d,i)=>{const div=document.createElement('div');div.className='field';const label=document.createElement('div');label.className='label';const title=document.createElement('label');title.htmlFor='f'+i;title.textContent=d.label;label.append(title);const lock=document.createElement('label');lock.className='lock';const check=document.createElement('input');check.type='checkbox';check.id='l'+i;lock.append(check,' 固定');label.append(lock);const sel=document.createElement('select');sel.id='f'+i;d.options.forEach(o=>sel.add(new Option(o.ja,o.ja)));sel.add(new Option('指定なし',''));const custom=document.createElement('input');custom.type='text';custom.id='c'+i;custom.placeholder='自由入力（任意）';custom.setAttribute('aria-label',d.label+' 自由入力');div.append(label,sel,custom);fields.append(div);[sel,custom].forEach(e=>e.addEventListener('input',render))});
+const fields=$('fields');definitions.forEach((d,i)=>{const div=document.createElement('div');div.className='field';const label=document.createElement('div');label.className='label';const title=document.createElement('label');title.htmlFor='f'+i;title.textContent=d.label;label.append(title);const lock=document.createElement('label');lock.className='lock';const check=document.createElement('input');check.type='checkbox';check.id='l'+i;lock.append(check,' 固定');label.append(lock);const sel=document.createElement('select');sel.id='f'+i;d.options.forEach(o=>sel.add(new Option(o.ja,o.ja)));sel.add(new Option('指定なし',''));const custom=document.createElement('input');custom.type='text';custom.id='c'+i;custom.placeholder='自由入力（任意）';custom.setAttribute('aria-label',d.label+' 自由入力');div.append(label,sel,custom);(i<originalFieldCount?fields:$('animalFields')).append(div);if(i>=originalFieldCount)sel.value='';[sel,custom].forEach(e=>e.addEventListener('input',render))});
 function getState(){
   const settings=Object.fromEntries(valueFields.map(key=>[key,$(key).value.trim()]));
   for(const key of numberFields){
@@ -156,8 +166,18 @@ function applySettings(settings){
 }
 
 function setState(s){
+  const values=s.values.slice();
+  if(values.length===originalFieldCount){
+    for(let i=0;i<2;i++){
+      const v=values[i];
+      const isAnimal=definitions[originalFieldCount+i].options.some(option=>option.ja===v.selected);
+      const moveAnimal=isAnimal && !v.custom;
+      values.push(moveAnimal?{...v}:{selected:'',custom:'',locked:false});
+      if(isAnimal)values[i]={...v,selected:'',locked:!!v.custom && v.locked};
+    }
+  }
   definitions.forEach((d,i)=>{
-    const v=s.values[i];
+    const v=values[i];
     $('f'+i).value=d.options.some(x=>x.ja===v.selected)?v.selected:'';
     $('c'+i).value=v.custom;
     $('l'+i).checked=!!v.locked;
@@ -222,20 +242,29 @@ function showSettingsWarnings(s){
   warning.hidden=messages.length===0;
 }
 
-function prompts(s){const values=s.values.map((v,i)=>({ja:v.custom||v.selected,en:v.custom||definitions[i].options.find(x=>x.ja===v.selected)?.en||''}));const entries=values.map((v,i)=>v.ja?`${definitions[i].label}：${v.ja}`:'').filter(Boolean);const shots=['full-body environmental portrait','extreme close-up of the head','dramatic low-angle view conveying enormous scale','distant eyewitness photograph','front and side creature reference views'];const style=Object.hasOwn(visualStyles,values[6].ja)?visualStyles[values[6].ja]:null;
+function prompts(s){const values=s.values.map((v,i)=>({ja:v.custom||v.selected,en:v.custom||definitions[i].options.find(x=>x.ja===v.selected)?.en||''}));const sheet=s.shot===sheetShot;
+const scale=bodyScales[[...$('bodySize').options].findIndex(option=>option.value===s.bodySize)];
+const animalNames=values.slice(originalFieldCount).map(value=>value.en).filter(Boolean);
+const entries=values.map((v,i)=>v.ja?`${definitions[i].label}：${v.ja}`:'').filter(Boolean);const shots=['full-body environmental portrait','extreme close-up of the head','dramatic low-angle view conveying enormous scale','distant eyewitness photograph','front and side creature reference views'];const style=Object.hasOwn(visualStyles,values[6].ja)?visualStyles[values[6].ja]:null;
 const shotIndex=[...$('shot').options].findIndex(o=>o.value===s.shot);
-const shot=style && shotIndex===3?'distant viewpoint, eyewitness framing':shots[shotIndex]||shots[0];
+const shot=sheet?'full-body character turnaround sheet, matching front, side and back views at the same scale, isolated on a plain white backdrop, no scenery, no props, no text':style && shotIndex===3?'distant viewpoint, eyewitness framing':shots[shotIndex]||shots[0];
 const design=style?'独創的な妖怪を1体、'+style.chat+'で':'独創的でスーパーリアルな妖怪を1体';
 const imageDetails=style?style.chat+'、'+style.detail:'超写実的な実写表現、物理的な質感、自然な照明';
-const styleDetails=style?'intricate surface detail, atmospheric environmental depth':'hyperreal live-action photography, physically convincing materials, intricate surface detail, natural cinematic lighting, atmospheric environmental depth';
-return{chat:`以下のイメージワードを融合させ、${design}創造してください。既存の妖怪や怪獣の安易な模倣は避け、単なるパーツの寄せ集めではなく、形態・素材・能力・生態が必然性を持って結び付く設計にしてください。\n\n${entries.join('\n')}\n撮影構図：${s.shot}\n${s.extra?'追加指示：'+s.extra+'\n':''}\n【出力形式】\n1. 妖怪の名称（読み方・由来）\n2. 身体構造・体格・特徴的シルエット\n3. 材質・表面のディテール・色彩\n4. 生態・行動・能力の仕組み・弱点\n5. 出現環境・伝承・目撃時の状況\n6. Midjourney用英語プロンプト（1段落、${imageDetails}、構図を明記。画像内の文字は不要）\n7. 英語プロンプトの日本語訳\n8. 推奨パラメーターと調整の理由\n\nパラメーターの初期候補：${params(s)}。使用モデルに適合する場合のみ採用し、必要なら変更してください。`,mj:`An original Japanese yokai, ${values[0].en||'an unknown entity'}${values[1].en?' fused with the visual embodiment of '+values[1].en:''}${values[2].en?', '+values[2].en:''}${values[3].en?', formed from '+values[3].en:''}${values[4].en?', anatomy visibly adapted for '+values[4].en:''}${values[5].en?', encountered in a '+values[5].en:''}${values[6].en?', '+values[6].en:''}, coherent unfamiliar anatomy, distinctive silhouette, ${styleDetails}, ${shot}${s.extra?', '+s.extra:''} ${params(s)}`}}
+const styleDetails=style?'intricate surface detail':'hyperreal live-action photography, physically convincing materials, intricate surface detail, natural cinematic lighting';
+const imageNotes=[
+  sheet?'画像は背景なしのキャラクターシートにする。同じ妖怪の全身を正面・側面・背面から同じ縮尺で並べ、無地の白地に配置する。風景、小物、文字は描かない。出現場所は設定の説明だけに使う。':'',
+  s.detailLevel?'描写の精細さ：'+s.detailLevel+'相当の細部を描写する。':''
+].filter(Boolean);
+const visualDetails=[styleDetails,sheet?'':'atmospheric environmental depth',shot,s.detailLevel?s.detailLevel+'-level fine detail':''].filter(Boolean).join(', ');
+return{chat:`以下のイメージワードを融合させ、${design}創造してください。既存の妖怪や怪獣の安易な模倣は避け、単なるパーツの寄せ集めではなく、形態・素材・能力・生態が必然性を持って結び付く設計にしてください。\n\n${entries.join('\n')}\n${s.bodySize?'体の大きさ：'+s.bodySize+'\n':''}撮影構図：${s.shot}\n${imageNotes.length?imageNotes.join('\n')+'\n':''}${s.extra?'追加指示：'+s.extra+'\n':''}\n【出力形式】\n1. 妖怪の名称（読み方・由来）\n2. 身体構造・体格・特徴的シルエット\n3. 材質・表面のディテール・色彩\n4. 生態・行動・能力の仕組み・弱点\n5. 出現環境・伝承・目撃時の状況\n6. Midjourney用英語プロンプト（1段落、${imageDetails}、構図を明記。画像内の文字は不要）\n7. 英語プロンプトの日本語訳\n8. 推奨パラメーターと調整の理由\n\nパラメーターの初期候補：${params(s)}。使用モデルに適合する場合のみ採用し、必要なら変更してください。`,mj:`An original Japanese yokai, ${values[0].en||'an unknown entity'}${values[1].en?' fused with the visual embodiment of '+values[1].en:''}${animalNames.length?', with anatomy inspired by '+animalNames.join(' and '):''}${scale?', '+scale:''}${values[2].en?', '+values[2].en:''}${values[3].en?', formed from '+values[3].en:''}${values[4].en?', anatomy visibly adapted for '+values[4].en:''}${!sheet&&values[5].en?', encountered in a '+values[5].en:''}${values[6].en?', '+values[6].en:''}, coherent unfamiliar anatomy, distinctive silhouette, ${visualDetails}${s.extra?', '+s.extra:''} ${params(s)}`}}
 function render(){const state=getState();showSettingsWarnings(state);const p=prompts(state);$('output').value=p[mode];$('chatTab').setAttribute('aria-selected',String(mode==='chat'));$('mjTab').setAttribute('aria-selected',String(mode==='mj'));$('modeNote').textContent=mode==='chat'?'ChatGPTで妖怪の名称・設定・英語プロンプトを生成するための指示文です。':'選択項目を定型英語に組み立てた簡易プロンプトです。';$('openChat').href=mode==='chat'?'https://chatgpt.com/':'https://www.midjourney.com/';$('openChat').textContent=mode==='chat'?'ChatGPTを開く ↗':'Midjourneyを開く ↗'}
 function notice(msg){$('notice').textContent=msg}function persist(){try{localStorage.setItem(storageKey,JSON.stringify(history));return true}catch(e){notice('ブラウザに保存できません。JSONでバックアップしてください。');return false}}
 function validRecord(r){
   const s=r?.state;
   return typeof r?.id==='string' && typeof r.date==='string' && typeof r.favorite==='boolean' &&
-    s && Array.isArray(s.values) && s.values.length===definitions.length &&
+    s && Array.isArray(s.values) && [originalFieldCount,definitions.length].includes(s.values.length) &&
     s.values.every(v=>v && typeof v.selected==='string' && typeof v.custom==='string') &&
+    ['bodySize','detailLevel'].every(key=>s[key]===undefined || [...$(key).options].some(option=>option.value===s[key])) &&
     ['shot','extra'].every(key=>typeof s[key]==='string') &&
     [...$('ar').options].some(option=>option.value===s.ar) &&
     (s.model===undefined || (typeof s.model==='string' && Object.hasOwn(models,s.model))) &&
@@ -247,19 +276,21 @@ function validRecord(r){
     (s.no===undefined || typeof s.no==='string') &&
     toggleFields.every(key=>s[key]===undefined || typeof s[key]==='boolean');
 }
-function recordTitle(r){return r.state.values.slice(0,2).map(v=>v.custom||v.selected||'未設定').join(' × ')}
+function recordTitle(r){return [...r.state.values.slice(0,2),...r.state.values.slice(originalFieldCount)].map(v=>v.custom||v.selected).filter(Boolean).join(' × ')||'未設定'}
 function showHistory(){const box=$('history');box.replaceChildren();const rows=history.filter(r=>!favoritesOnly||r.favorite);if(!rows.length){box.textContent=favoritesOnly?'お気に入りはまだありません。':'保存した組み合わせはまだありません。';return}rows.forEach(r=>{const row=document.createElement('div');row.className='record';const info=document.createElement('div');const b=document.createElement('b');b.textContent=recordTitle(r);const small=document.createElement('small');small.textContent=new Date(r.date).toLocaleString('ja-JP');info.append(b,small);const actions=document.createElement('div');actions.className='actions';const button=(t,fn)=>{const el=document.createElement('button');el.textContent=t;el.onclick=fn;return el};actions.append(button(r.favorite?'★ お気に入り':'☆ お気に入り',()=>{r.favorite=!r.favorite;persist();showHistory()}),button('復元',()=>{setState(r.state);notice('履歴から復元しました。');window.scrollTo(0,0)}),button('削除',()=>{if(confirm('この履歴を削除しますか？')){history=history.filter(x=>x.id!==r.id);persist();showHistory()}}));row.append(info,actions);box.append(row)})}
 function file(name,data,type){const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-$('random').onclick=()=>{definitions.forEach((d,i)=>{if(!$('l'+i).checked){$('f'+i).value=d.options[Math.floor(Math.random()*d.options.length)].ja;$('c'+i).value=''}});render();notice('新しい組み合わせを作成しました。')};$('reset').onclick=()=>{definitions.forEach((d,i)=>{$('f'+i).selectedIndex=0;$('c'+i).value='';$('l'+i).checked=false});applySettings(defaultSettings);render();notice('初期設定に戻しました。')};for(const key of [...valueFields,...toggleFields]){
+$('random').onclick=()=>{definitions.forEach((d,i)=>{if(!$('l'+i).checked){$('f'+i).value=d.options[Math.floor(Math.random()*d.options.length)].ja;$('c'+i).value=''}});render();notice('新しい組み合わせを作成しました。')};$('reset').onclick=()=>{definitions.forEach((d,i)=>{$('f'+i).selectedIndex=i<originalFieldCount?0:definitions[i].options.length;$('c'+i).value='';$('l'+i).checked=false});applySettings(defaultSettings);render();notice('初期設定に戻しました。')};for(const key of [...valueFields,...toggleFields]){
   $(key).addEventListener('input',()=>{
     if(key==='preset' && $('preset').value){
       applySettings({
         ...presets[$('preset').value],
         model:$('model').value,
         preset:$('preset').value,
+        bodySize:$('bodySize').value,
+        detailLevel:$('detailLevel').value,
         extra:$('extra').value
       });
-    }else if(!['model','preset','extra'].includes(key)){
+    }else if(!['model','preset','bodySize','detailLevel','extra'].includes(key)){
       $('preset').value='';
     }
     render();
