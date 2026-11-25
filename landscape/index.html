@@ -88,18 +88,23 @@ const fields = {
     ['1920年代','1920s'],['1950年代','1950s'],['1990年代','1990s'],['現代','present day'],
     ['近未来','near future'],['遠未来','distant future'],['年代不明','ambiguous era']]],
   region: ['エリア', 'setting', [
-    ['南イタリア','southern Italy'],['日本・瀬戸内','Seto Inland Sea region, Japan'],['東アジア・香港','Hong Kong, East Asia'],
-    ['東南アジア・メコン流域','Mekong basin, Southeast Asia'],['南アジア・デカン高原','Deccan Plateau, South Asia'],
-    ['中央アジア・天山山麓','Tian Shan foothills, Central Asia'],['中東・ペルシャ湾岸','Persian Gulf coast'],
-    ['北アフリカ・アトラス山麓','Atlas foothills, North Africa'],['サハラ以南・西アフリカ沿岸','coastal West Africa'],
-    ['ヨーロッパ・北海沿岸','European North Sea coast'],['北米・太平洋岸北西部','Pacific Northwest, North America'],
-    ['中米・ユカタン半島','Yucatan Peninsula, Central America'],['南米・アンデス高地','Andean highlands'],
-    ['オセアニア・南島','South Island, New Zealand'],['極地・北極圏','Arctic Circle'],['架空地域','imaginary region']]],
+    ['ヨーロッパ','Europe'],['日本','Japan'],['東アジア','East Asia'],['東南アジア','Southeast Asia'],
+    ['南アジア','South Asia'],['中央アジア','Central Asia'],['中東','Middle East'],['アフリカ','Africa'],
+    ['北米','North America'],['中南米','Latin America'],['オセアニア','Oceania'],
+    ['極地','polar region'],['架空地域','imaginary region'],['指定なし','']]],
   place: ['場所', 'setting', [
     ['映画館','cinema'],['駅','railway station'],['商店街','shopping street'],['港','harbor'],
     ['高架下の市場','market beneath an elevated road'],['ホテル','hotel'],['団地','housing estate'],
     ['工場','factory'],['温室','glasshouse'],['地下通路','underground passage'],['海岸','coastal landscape'],
-    ['山岳','mountain landscape'],['広場','public square'],['図書館','library'],['スタジオ','studio']]],
+    ['山岳','mountain landscape'],['広場','public square'],['図書館','library'],['スタジオ','studio'],
+    ['田園風景','rural landscape of cultivated fields and farm lanes'],
+    ['都会','urban cityscape with dense buildings and busy streets'],
+    ['田舎','rural settlement with scattered homes and small roads'],
+    ['交差点','street intersection with several converging roads'],
+    ['学校','school grounds and buildings'],['車内（車）','view from inside a car, with seats and windows'],
+    ['車内（電車）','interior of a train carriage, with seats and windows'],
+    ['車内（バス）','interior of a bus, with rows of seats and windows'],
+    ['ライブ会場','live music venue with a stage and audience area']]],
   condition: ['空間の状態', 'setting', [
     ['廃墟','abandoned ruins, peeling paint and eroded surfaces','風化した素材や剥がれた塗装に廃墟の時間の経過が見える'],
     ['整った空間','intact well-kept setting','素材と輪郭がすっきり見える整った空間'],
@@ -116,6 +121,22 @@ const fields = {
     ['晴れ','clear skies','澄んだ空の下に広がる'],['曇り','overcast sky','曇天の均一な光に包まれる'],
     ['霧','low drifting mist','低く漂う霧が奥行きを分ける'],['降雪','light snowfall','細かい雪が舞う'],
     ['雨','rain, ripples on exposed surfaces','雨が当たる場所に波紋が広がる'],['指定なし','','']]],
+  season: ['季節', 'setting', [
+    ['指定なし','',''],['春','spring','春の景色'],['夏','summer','夏の景色'],
+    ['秋','autumn','秋の景色'],['冬','winter','冬の景色']]],
+  nature: ['自然要素', 'setting', [
+    ['指定なし','',''],['海','ocean with an open horizon','水平線まで広がる海を入れる'],
+    ['山','mountain ridges','山の稜線を入れる'],['雪山','snow-covered mountains','雪に覆われた山を入れる'],
+    ['川','river winding through the landscape','風景の中を流れる川を入れる'],
+    ['滝','waterfall cascading over rock','岩肌を流れ落ちる滝を入れる']]],
+  extras: ['エキストラ人数', 'setting', [
+    ['なし（0人）','no people','人物は描かない'],
+    ['1人','one background extra','背景にエキストラを1人入れる'],
+    ['2人','two background extras','背景にエキストラを2人入れる'],
+    ['3〜5人','three to five background extras','背景にエキストラを3〜5人入れる'],
+    ['6〜10人','six to ten background extras','背景にエキストラを6〜10人入れる'],
+    ['11〜30人','eleven to thirty background extras','背景にエキストラを11〜30人入れる'],
+    ['大勢（31人以上）','a crowd of at least thirty-one background extras','背景に31人以上のエキストラを入れる']]],
   style: ['仕上がり', 'finish', [
     ['油絵','oil painting, layered pigment and visible brushwork','重ねた絵具と筆の跡が見える油絵'],
     ['写実的','photorealistic, natural material textures','光と素材の質感を写実的に'],
@@ -234,7 +255,8 @@ for (const [key, [title, group, options]] of Object.entries(fields)) {
     render();
   });
 }
-for (const [key, title] of Object.entries({style:'画風だけ', palette:'色だけ', angle:'視点だけ', lens:'レンズだけ', time:'時間帯だけ'})) {
+for (const [key, title] of Object.entries({style:'画風だけ', palette:'色だけ', angle:'視点だけ', lens:'レンズだけ', time:'時間帯だけ',
+  season:'季節だけ', nature:'自然要素だけ', extras:'エキストラ人数だけ'})) {
   $('target').add(new Option(title, key));
 }
 const themeInputs = themes.map(([name]) => {
@@ -253,7 +275,7 @@ function chosen(key) {
 
 function render() {
   const values = Object.fromEntries(Object.keys(fields).map(key => [key, chosen(key)]));
-  const {era, region, place, condition, time, weather, style, palette, contrast, detail, lens, angle,
+  const {era, region, place, condition, time, weather, season, nature, extras, style, palette, contrast, detail, lens, angle,
     focus, effect, light, use, space, ratio, resolution} = values;
   const activeThemes = themes.filter((_, index) => themeInputs[index].checked);
   const [partsWide, partsHigh] = ratio[1].split(':').map(Number);
@@ -261,9 +283,17 @@ function render() {
   const scale = longSide / Math.max(partsWide, partsHigh);
   const dimensions = Math.round(partsWide * scale) + ' × ' + Math.round(partsHigh * scale);
   const [negativeSpaceEn, negativeSpaceJa] = spaceText[select.use.selectedIndex];
-  const scene = [era[0], region[0], place[0]].join(' × ');
+  const scene = [era[0], region[1] && region[0], place[0]].filter(Boolean).join(' × ');
+  const locationEn = region[1] ? place[1] + ' in ' + region[1] : place[1];
+  const hasExtras = select.extras.selectedIndex > 0;
+  const vacantWithExtras = hasExtras && condition[1].startsWith('vacant,');
+  const conditionEn = vacantWithExtras ? 'quiet setting, traces of recent use' : condition[1];
+  const conditionJa = vacantWithExtras ? '使われた痕跡が残る、静かな空間' : condition[2];
+  const indoorsInVehicle = [ '車内（車）', '車内（電車）', '車内（バス）' ].includes(place[0]);
+  const natureEn = nature[1] && (indoorsInVehicle ? nature[1] + ' visible through the windows' : nature[1]);
+  const natureJa = nature[2] && (indoorsInVehicle ? '車窓の外に' + nature[2] : nature[2]);
   $('scene').textContent = scene;
-  $('summary').textContent = [condition[2], time[2], weather[2], ...activeThemes.map(theme => theme[2])].filter(Boolean).join('。') + '。';
+  $('summary').textContent = [season[2], conditionJa, time[2], weather[2], natureJa, extras[2], ...activeThemes.map(theme => theme[2])].filter(Boolean).join('。') + '。';
   $('size').textContent = '仕上げ目標　' + resolution[0] + ' · ' + dimensions + ' px';
 
   const diagram = $('diagram');
@@ -279,16 +309,20 @@ function render() {
 
   const compositionEn = space[1] ? negativeSpaceEn + ' ' + space[1] : '';
   const compositionJa = space[2] ? '画面の' + space[2] + 'に' + negativeSpaceJa + 'を確保してください。' : '';
+  const extrasEn = hasExtras
+    ? extras[1] + (space[1] ? ' outside the reserved space' : '') + ', environment remains the main subject'
+    : extras[1];
+  const extrasJa = hasExtras ? '背景を主役にし、エキストラは' + (space[2] ? '余白を避けて' : '') + '配置してください。' : '';
   const english = [
-    use[1], place[1] + ' in ' + region[1] + ', ' + era[1], condition[1], time[1], weather[1],
+    use[1], locationEn + ', ' + era[1], season[1], conditionEn, time[1], weather[1], natureEn,
     ...activeThemes.map(theme => theme[1]), style[1], palette[1], contrast[1], detail[1],
-    angle[1], lens[1], focus[1], effect[1], light[1], compositionEn, 'no people, no legible text, no logos'
+    angle[1], lens[1], focus[1], effect[1], light[1], compositionEn, extrasEn, 'no legible text, no logos'
   ].filter(Boolean).join(', ');
   const japanese = [
     scene + 'の背景画像を作ってください。' + use[2] + '。' + $('summary').textContent,
     '画風は' + style[2] + '。' + [palette[2], contrast[2], detail[2]].join('。') + '。',
     [angle[2], lens[2], focus[2], effect[2], light[2]].filter(Boolean).join('。') + '。',
-    compositionJa + '人物や読める文字、ロゴは描かないでください。',
+    compositionJa + extrasJa + '読める文字やロゴは描かないでください。',
     '画面比率は' + ratio[1] + '。仕上げ時の目標サイズは' + dimensions + ' px（' + resolution[0] + '相当）です。'
   ].join('\n\n');
   $('prompt').value = model === 'mid' ? english + ' --ar ' + ratio[1] : japanese;
