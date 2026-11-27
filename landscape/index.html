@@ -69,6 +69,7 @@ textarea{display:block;width:100%;min-height:235px;margin:12px 0;padding:12px;re
       <p class="caption spec">構図ガイド</p>
       <div class="diagram" id="diagram" role="img"><span class="reserve" id="reserve" hidden></span></div>
       <p class="spec" id="size"></p>
+      <p class="muted spec" id="prompt-check" role="status" hidden></p>
       <div class="switch" role="group" aria-label="プロンプトの形式">
         <button type="button" data-model="mid" aria-pressed="true">Midjourney</button>
         <button type="button" data-model="gpt" aria-pressed="false">ChatGPT</button>
@@ -148,7 +149,18 @@ const fields = {
     ['POPアート','pop art, bold outlines and flat graphic shapes','輪郭と平らな色面を強調したPOPアート'],
     ['簡易印刷風','two-pass print texture, halftone dots and slight misregistration','網点とわずかな版ズレのある簡易印刷風'],
     ['木版画風','woodcut, carved marks and visible ink grain','彫り跡とインクの粒子が見える木版画風'],
-    ['銅版画風','etching, finely crosshatched lines and plate tone','細い交差線と版面の濃淡を活かした銅版画風']]],
+    ['銅版画風','etching, finely crosshatched lines and plate tone','細い交差線と版面の濃淡を活かした銅版画風'],
+    ['スーパークリア','exceptional clarity and crisp contours within the plane of focus','ピント面の輪郭と質感を澄んだ描写で鮮明に仕上げる'],
+    ['4色版ズレ','four-color CMYK process print with slightly misregistered plates and colored edge offsets','CMYKの4版をわずかにずらし、輪郭に色版のズレを残す','cmyk'],
+    ['ダブルトーン','duotone print with two inks layered across highlights and shadows','明部と暗部に2色のインクを重ねるダブルトーン','duotone'],
+    ['ローキー','low-key lighting, predominantly dark tones and restrained highlights','暗部を画面の主体とし、ハイライトを小さく抑えるローキー'],
+    ['硬調モノクロ','hard-contrast black-and-white, deep blacks and bright whites with few midtones','中間調を絞り、深い黒と明るい白を際立たせる硬調モノクロ','mono'],
+    ['リソグラフ','risograph print with grainy ink, porous paper and slight registration drift','ざらついたインクと紙目、わずかな見当ズレがあるリソグラフ'],
+    ['活版印刷','letterpress print with debossed ink impressions on thick paper','厚い紙にインクの押し跡を残す活版印刷'],
+    ['シルクスクリーン','silkscreen print with opaque ink and clean flat color areas','不透明なインクを重ね、すっきりした色面を作るシルクスクリーン'],
+    ['粗いハーフトーン','coarse halftone screen with large dots of varying size that define tonal values','粗い網点の大きさで明暗を作るハーフトーン'],
+    ['ドット','regular dot pattern with clearly separated individual dots','独立した粒が見える均一なドット模様'],
+    ['アメリカンコミック風','American comic-book background with bold ink contours and graphic shadow shapes','太いインク線とくっきりした影で描くアメリカンコミック風']]],
   palette: ['パレット', 'finish', [
     ['自然な色','natural material colors','素材本来の色を活かす','#95aba0','#41483e'],
     ['ビビッドな特色風','fluorescent magenta and deep navy spot colors on paper','蛍光ピンクと濃紺の特色風。紙の地色を余白に活かす','#ee509c','#23264e'],
@@ -185,7 +197,8 @@ const fields = {
   focus: ['ピント', 'camera', [
     ['全体にピント','deep focus throughout','手前から奥までくっきり見せる'],
     ['手前をぼかす','soft foreground, sharp midground','手前をぼかして中景にピントを合わせる'],
-    ['奥をぼかす','sharp foreground, soft distant background','手前にピントを合わせて奥をぼかす']]],
+    ['奥をぼかす','sharp foreground, soft distant background','手前にピントを合わせて奥をぼかす'],
+    ['ティルト','tilted plane of focus, a narrow oblique band stays sharp with selective blur on both sides','ピント面を傾け、斜めに通る帯だけを鮮明にして、その両側をぼかす']]],
   effect: ['レンズ効果', 'camera', [
     ['なし','',''],['横に伸びるフレア','subtle horizontal lens flare from luminous highlights','明るい光源から横に細いフレアを伸ばす'],
     ['周辺の色にじみ','subtle color fringing near frame edges','周辺にわずかな色にじみを入れる'],
@@ -256,7 +269,7 @@ for (const [key, [title, group, options]] of Object.entries(fields)) {
   });
 }
 for (const [key, title] of Object.entries({style:'画風だけ', palette:'色だけ', angle:'視点だけ', lens:'レンズだけ', time:'時間帯だけ',
-  season:'季節だけ', nature:'自然要素だけ', extras:'エキストラ人数だけ'})) {
+  season:'季節だけ', nature:'自然要素だけ', extras:'エキストラ人数だけ', focus:'ピントだけ'})) {
   $('target').add(new Option(title, key));
 }
 const themeInputs = themes.map(([name]) => {
@@ -271,6 +284,29 @@ const themeInputs = themes.map(([name]) => {
 
 function chosen(key) {
   return fields[key][2][select[key].selectedIndex];
+}
+
+function resolveFinish(style, palette, contrast) {
+  const notices = [];
+  if (style[3] === 'mono') {
+    const monochrome = fields.palette[2].find(option => option[0] === '白黒');
+    if (palette !== monochrome) notices.push('硬調モノクロに合わせて白黒を適用');
+    if (contrast[0] !== '強め') notices.push('硬調モノクロに合わせて強い明暗差を適用');
+    return {palette: monochrome, paletteEn: '', paletteJa: '', contrastEn: '', contrastJa: '', notices};
+  }
+  if (style[3] === 'cmyk') {
+    if (palette[0] !== '自然な色') notices.push('4色版ズレに合わせてCMYKの色再現を適用');
+    return {palette: fields.palette[2][0], paletteEn: '', paletteJa: '', contrastEn: contrast[1], contrastJa: contrast[2], notices};
+  }
+  if (style[3] === 'duotone') {
+    const spot = fields.palette[2][1];
+    if (palette !== spot) notices.push('ダブルトーンに蛍光ピンクと濃紺の2色を適用');
+    return {
+      palette: spot, paletteEn: 'fluorescent magenta and deep navy as the two inks',
+      paletteJa: '2色のインクは蛍光ピンクと濃紺', contrastEn: contrast[1], contrastJa: contrast[2], notices
+    };
+  }
+  return {palette, paletteEn: palette[1], paletteJa: palette[2], contrastEn: contrast[1], contrastJa: contrast[2], notices};
 }
 
 function render() {
@@ -289,20 +325,35 @@ function render() {
   const vacantWithExtras = hasExtras && condition[1].startsWith('vacant,');
   const conditionEn = vacantWithExtras ? 'quiet setting, traces of recent use' : condition[1];
   const conditionJa = vacantWithExtras ? '使われた痕跡が残る、静かな空間' : condition[2];
-  const indoorsInVehicle = [ '車内（車）', '車内（電車）', '車内（バス）' ].includes(place[0]);
+  const indoorsInVehicle = place[0].startsWith('車内（');
+  const outsideAngle = indoorsInVehicle && ['２階・屋上から', '低空ドローン', '高空ドローン'].includes(angle[0]);
+  const view = outsideAngle ? fields.angle[2][0] : angle;
+  const finish = resolveFinish(style, palette, contrast);
+  const notices = finish.notices;
+  const monoFringing = style[3] === 'mono' && effect[0] === '周辺の色にじみ';
+  if (vacantWithExtras) notices.push('エキストラ人数を優先し、空間の状態を「静かな空間」として出力');
+  if (outsideAngle) notices.push('車内に合わせて目線の高さを適用');
+  if (monoFringing) notices.push('硬調モノクロに合わせて周辺の色にじみを省略');
   const natureEn = nature[1] && (indoorsInVehicle ? nature[1] + ' visible through the windows' : nature[1]);
   const natureJa = nature[2] && (indoorsInVehicle ? '車窓の外に' + nature[2] : nature[2]);
+  const weatherEn = weather[1] && (indoorsInVehicle ? 'outside the vehicle: ' + weather[1] : weather[1]);
+  const weatherJa = weather[2] && (indoorsInVehicle ? '車外では、' + weather[2] : weather[2]);
+  const detailEn = focus === fields.focus[2][0] ? detail[1] : detail[1] + ' within the area in focus';
+  const detailJa = focus === fields.focus[2][0] ? detail[2] : 'ピントが合う範囲では、' + detail[2];
+  const check = $('prompt-check');
+  check.hidden = notices.length === 0;
+  check.textContent = notices.length ? 'プロンプトの調整　' + notices.join('。') + '。' : '';
   $('scene').textContent = scene;
-  $('summary').textContent = [season[2], conditionJa, time[2], weather[2], natureJa, extras[2], ...activeThemes.map(theme => theme[2])].filter(Boolean).join('。') + '。';
+  $('summary').textContent = [season[2], conditionJa, time[2], weatherJa, natureJa, extras[2], ...activeThemes.map(theme => theme[2])].filter(Boolean).join('。') + '。';
   $('size').textContent = '仕上げ目標　' + resolution[0] + ' · ' + dimensions + ' px';
 
   const diagram = $('diagram');
   const reserve = $('reserve');
   diagram.style.aspectRatio = partsWide + '/' + partsHigh;
   diagram.style.width = 'min(100%, ' + (255 * partsWide / partsHigh) + 'px)';
-  diagram.style.setProperty('--sky', palette[3]);
-  diagram.style.setProperty('--ground', palette[4]);
-  diagram.setAttribute('aria-label', '構図ガイド、' + ratio[0] + '、' + angle[0] + '、余白' + space[0]);
+  diagram.style.setProperty('--sky', finish.palette[3]);
+  diagram.style.setProperty('--ground', finish.palette[4]);
+  diagram.setAttribute('aria-label', '構図ガイド、' + ratio[0] + '、' + view[0] + '、余白' + space[0]);
   reserve.hidden = !space[3];
   reserve.className = 'reserve ' + space[3];
   reserve.textContent = space[3] ? (select.use.selectedIndex === 0 ? '余白' : use[0]) : '';
@@ -314,14 +365,14 @@ function render() {
     : extras[1];
   const extrasJa = hasExtras ? '背景を主役にし、エキストラは' + (space[2] ? '余白を避けて' : '') + '配置してください。' : '';
   const english = [
-    use[1], locationEn + ', ' + era[1], season[1], conditionEn, time[1], weather[1], natureEn,
-    ...activeThemes.map(theme => theme[1]), style[1], palette[1], contrast[1], detail[1],
-    angle[1], lens[1], focus[1], effect[1], light[1], compositionEn, extrasEn, 'no legible text, no logos'
+    use[1], locationEn + ', ' + era[1], season[1], conditionEn, time[1], weatherEn, natureEn,
+    ...activeThemes.map(theme => theme[1]), style[1], finish.paletteEn, finish.contrastEn, detailEn,
+    view[1], lens[1], focus[1], !monoFringing && effect[1], light[1], compositionEn, extrasEn, 'no legible text, no logos'
   ].filter(Boolean).join(', ');
   const japanese = [
     scene + 'の背景画像を作ってください。' + use[2] + '。' + $('summary').textContent,
-    '画風は' + style[2] + '。' + [palette[2], contrast[2], detail[2]].join('。') + '。',
-    [angle[2], lens[2], focus[2], effect[2], light[2]].filter(Boolean).join('。') + '。',
+    '仕上がりは' + style[2] + '。' + [finish.paletteJa, finish.contrastJa, detailJa].filter(Boolean).join('。') + '。',
+    [view[2], lens[2], focus[2], !monoFringing && effect[2], light[2]].filter(Boolean).join('。') + '。',
     compositionJa + extrasJa + '読める文字やロゴは描かないでください。',
     '画面比率は' + ratio[1] + '。仕上げ時の目標サイズは' + dimensions + ' px（' + resolution[0] + '相当）です。'
   ].join('\n\n');
