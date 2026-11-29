@@ -93,7 +93,6 @@ try {
   const data = JSON.parse(localStorage.getItem(storageKey) || '[]');
   if (Array.isArray(data)) history = data.filter(validRecord).slice(0, 300);
 } catch (e) {}
-const defaultMaterial = (i) => (i < originalFieldCount ? definitions[i].options[0].ja : '');
 const fields = $('fields');
 definitions.forEach((d, i) => {
   const div = document.createElement('div');
@@ -115,7 +114,7 @@ definitions.forEach((d, i) => {
   sel.id = 'f' + i;
   sel.add(new Option('指定なし', ''));
   d.options.forEach((o) => sel.add(new Option(o.ja, o.ja)));
-  sel.value = defaultMaterial(i);
+  sel.value = ''; // 初期値は「指定なし」
   const custom = document.createElement('input');
   custom.type = 'text';
   custom.id = 'c' + i;
@@ -467,7 +466,7 @@ $('random').onclick = () => {
 };
 $('reset').onclick = () => {
   definitions.forEach((d, i) => {
-    $('f' + i).value = defaultMaterial(i);
+    $('f' + i).value = '';
     $('c' + i).value = '';
     $('l' + i).checked = false;
   });
