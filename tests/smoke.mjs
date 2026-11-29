@@ -75,8 +75,8 @@ console.log('妖怪ジェネレーター (index.html)');
   const output = () => page.inputValue('#output');
   const first = await output();
   check(
-    first.includes('基本属性A：能面') && first.includes('--v 6.1'),
-    '初期状態のChatGPT用プロンプト',
+    !first.includes('基本属性A：') && first.includes('--v 6.1'),
+    '初期状態のChatGPT用プロンプト（素材はすべて「指定なし」）',
   );
   await page.click('#mjTab');
   check((await output()).startsWith('An original Japanese yokai'), 'Midjourney簡易版プロンプト');
