@@ -47,6 +47,7 @@ const fields = {
     '場所',
     'setting',
     [
+      ['指定なし', ''],
       ['映画館', 'cinema'],
       ['駅', 'railway station'],
       ['商店街', 'shopping street'],
@@ -91,6 +92,26 @@ const fields = {
         '浅く水没し、水面に周囲が映る',
       ],
       ['植物に覆われた', 'overgrown with vegetation', '隙間から植物が伸び、周囲を覆う'],
+      [
+        '壮大',
+        'grand monumental scale, sweeping sense of vastness',
+        '見上げるほどのスケールで、壮大な広がりがある',
+      ],
+      [
+        '炎上',
+        'engulfed in flames, billowing smoke and glowing embers',
+        '炎が燃え上がり、立ちのぼる煙と火の粉が舞う',
+      ],
+      [
+        '雲海',
+        'above a sea of clouds, rolling cloud layers filling the distance',
+        '眼下に雲海が広がり、遠景を雲の層が埋める',
+      ],
+      [
+        '緊張感',
+        'tense charged stillness, stark shadows and a sense of imminent change',
+        '張りつめた静けさと鋭い影に、何かが起こりそうな緊張感がある',
+      ],
     ],
   ],
   time: [
