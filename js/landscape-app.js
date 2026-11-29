@@ -146,8 +146,11 @@ function render() {
   const scale = longSide / Math.max(partsWide, partsHigh);
   const dimensions = Math.round(partsWide * scale) + ' × ' + Math.round(partsHigh * scale);
   const [negativeSpaceEn, negativeSpaceJa] = spaceText[select.use.selectedIndex];
-  const scene = [era[0], region[1] && region[0], place[0]].filter(Boolean).join(' × ');
-  const locationEn = region[1] ? place[1] + ' in ' + region[1] : place[1];
+  const scene = [era[0], region[1] && region[0], place[1] && place[0]]
+    .filter(Boolean)
+    .join(' × ');
+  const locationEn =
+    place[1] && region[1] ? place[1] + ' in ' + region[1] : place[1] || region[1];
   const hasExtras = select.extras.selectedIndex > 0;
   const vacantWithExtras = hasExtras && condition[1].startsWith('vacant,');
   const conditionEn = vacantWithExtras ? 'quiet setting, traces of recent use' : condition[1];
@@ -218,7 +221,7 @@ function render() {
     : '';
   const english = [
     use[1],
-    locationEn + ', ' + era[1],
+    [locationEn, era[1]].filter(Boolean).join(', '),
     season[1],
     conditionEn,
     time[1],
