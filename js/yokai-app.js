@@ -1,0 +1,551 @@
+// 妖怪ジェネレーターの画面処理とプロンプト組み立て。
+// 選択肢データは js/yokai-data.js にあり、このファイルより先に読み込まれます。
+'use strict';
+
+const originalFieldCount = 7; // 動物・昆虫より前にある素材項目の数
+const toOptions = (pairs) => pairs.map(([ja, en]) => ({ ja, en }));
+const definitions = [
+  ...materialFields.map(({ label, options }) => ({ label, options: toOptions(options) })),
+  { label: '動物・昆虫A', options: toOptions(animalMotifs) },
+  { label: '動物・昆虫B', options: toOptions(animalMotifs) },
+];
+// 造形コンセプトの末尾に画風を追加します。
+definitions[6].options.push(...Object.entries(visualStyles).map(([ja, { en }]) => ({ ja, en })));
+// Both basic attributes may be physical, abstract, or environmental.
+const basicUnion = [...definitions[0].options, ...definitions[1].options];
+definitions.slice(0, 2).forEach((d) => {
+  const seen = new Set(d.options.map((o) => o.ja));
+  d.options.push(...basicUnion.filter((o) => !seen.has(o.ja)));
+});
+const $ = (id) => document.getElementById(id),
+  storageKey = 'yokai-generator-history-v1';
+const numberFields = ['stylize', 'chaos', 'weird', 'seed', 'stop'];
+const valueFields = [
+  'model',
+  'preset',
+  'ar',
+  ...numberFields,
+  'quality',
+  'no',
+  'background',
+  'bodySize',
+  'detailLevel',
+  'shot',
+  'extra',
+];
+const toggleFields = ['styleRaw', 'tile', 'useMidjourney'];
+const defaultSettings = Object.fromEntries([
+  ...valueFields.map((key) => [key, $(key).value]),
+  ...toggleFields.map((key) => [key, $(key).checked]),
+]);
+
+for (const [key, description] of Object.entries(help)) {
+  const input = $(key);
+  const label = input.parentElement;
+  const caption = [...label.childNodes]
+    .find((node) => node.nodeType === Node.TEXT_NODE)
+    .textContent.trim();
+  const wrapper = document.createElement('div');
+  wrapper.className = label.className;
+  label.before(wrapper);
+  label.className = '';
+  const heading = document.createElement('div');
+  heading.className = 'settings-heading';
+  const controlHelp = document.createElement('span');
+  controlHelp.className = 'parameter-help';
+  controlHelp.innerHTML = '<button type="button" aria-expanded="false">？</button><span></span>';
+  const [button, tip] = controlHelp.children;
+  tip.id = key + 'Help';
+  tip.textContent = description;
+  button.setAttribute('aria-label', caption + 'の説明');
+  button.setAttribute('aria-controls', tip.id);
+  input.setAttribute('aria-describedby', tip.id);
+  button.onclick = () =>
+    button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') === 'false'));
+  button.onkeydown = (event) => {
+    if (event.key === 'Escape') button.setAttribute('aria-expanded', 'false');
+  };
+  if (input.type === 'checkbox') {
+    heading.append(label, controlHelp);
+    wrapper.append(heading);
+  } else {
+    label.replaceChildren(caption);
+    label.htmlFor = key;
+    heading.append(label, controlHelp);
+    wrapper.append(heading, input);
+  }
+}
+
+function validNumber(key, value) {
+  const input = $(key);
+  return (
+    typeof value === 'string' &&
+    /^-?\d+$/.test(value) &&
+    Number(value) >= Number(input.min) &&
+    Number(value) <= Number(input.max)
+  );
+}
+
+let mode = 'chat',
+  favoritesOnly = false,
+  history = [];
+try {
+  const data = JSON.parse(localStorage.getItem(storageKey) || '[]');
+  if (Array.isArray(data)) history = data.filter(validRecord).slice(0, 300);
+} catch (e) {}
+const defaultMaterial = (i) => (i < originalFieldCount ? definitions[i].options[0].ja : '');
+const fields = $('fields');
+definitions.forEach((d, i) => {
+  const div = document.createElement('div');
+  div.className = 'field';
+  const label = document.createElement('div');
+  label.className = 'label';
+  const title = document.createElement('label');
+  title.htmlFor = 'f' + i;
+  title.textContent = d.label;
+  label.append(title);
+  const lock = document.createElement('label');
+  lock.className = 'lock';
+  const check = document.createElement('input');
+  check.type = 'checkbox';
+  check.id = 'l' + i;
+  lock.append(check, ' 固定');
+  label.append(lock);
+  const sel = document.createElement('select');
+  sel.id = 'f' + i;
+  sel.add(new Option('指定なし', ''));
+  d.options.forEach((o) => sel.add(new Option(o.ja, o.ja)));
+  sel.value = defaultMaterial(i);
+  const custom = document.createElement('input');
+  custom.type = 'text';
+  custom.id = 'c' + i;
+  custom.placeholder = '自由入力（任意）';
+  custom.setAttribute('aria-label', d.label + ' 自由入力');
+  div.append(label, sel, custom);
+  (i < originalFieldCount ? fields : $('animalFields')).append(div);
+  [sel, custom].forEach((e) => e.addEventListener('input', render));
+});
+function getState() {
+  const settings = Object.fromEntries(valueFields.map((key) => [key, $(key).value.trim()]));
+  for (const key of numberFields) {
+    const input = $(key);
+    settings[key] = input.value !== '' && input.validity.valid ? String(input.valueAsNumber) : '';
+  }
+  for (const key of toggleFields) settings[key] = $(key).checked;
+  return {
+    values: definitions.map((d, i) => ({
+      selected: $('f' + i).value,
+      custom: $('c' + i).value.trim(),
+      locked: $('l' + i).checked,
+    })),
+    ...settings,
+  };
+}
+
+function applySettings(settings) {
+  for (const key of valueFields) $(key).value = settings[key] ?? defaultSettings[key];
+  for (const key of toggleFields) $(key).checked = settings[key] ?? defaultSettings[key];
+  if ($('shot').selectedIndex === -1) $('shot').value = defaultSettings.shot;
+}
+
+function setState(s) {
+  const values = s.values.slice();
+  if (values.length === originalFieldCount) {
+    for (let i = 0; i < 2; i++) {
+      const v = values[i];
+      const isAnimal = definitions[originalFieldCount + i].options.some(
+        (option) => option.ja === v.selected,
+      );
+      const moveAnimal = isAnimal && !v.custom;
+      values.push(moveAnimal ? { ...v } : { selected: '', custom: '', locked: false });
+      if (isAnimal) values[i] = { ...v, selected: '', locked: !!v.custom && v.locked };
+    }
+  }
+  definitions.forEach((d, i) => {
+    const v = values[i];
+    $('f' + i).value = d.options.some((x) => x.ja === v.selected) ? v.selected : '';
+    $('c' + i).value = v.custom;
+    $('l' + i).checked = !!v.locked;
+  });
+  applySettings(s);
+  render();
+}
+
+function versionSettings(s) {
+  const model = models[s.model];
+  return {
+    quality: model.quality.includes(s.quality),
+    stop: model.stop,
+    seed: s.weird === '' || s.weird === '0',
+    no: !/(^|\s)--/.test(s.no),
+    raw: model.raw,
+  };
+}
+
+function params(s) {
+  if (!s.useMidjourney) return '';
+  const allowed = versionSettings(s);
+  return [
+    '--ar ' + s.ar,
+    s.stylize !== '' && '--stylize ' + s.stylize,
+    s.chaos !== '' && '--chaos ' + s.chaos,
+    s.weird !== '' && '--weird ' + s.weird,
+    allowed.quality && '--quality ' + s.quality,
+    allowed.seed && s.seed !== '' && '--seed ' + s.seed,
+    allowed.stop && s.stop !== '' && '--stop ' + s.stop,
+    allowed.no && s.no && '--no ' + s.no,
+    s.styleRaw && allowed.raw,
+    s.tile && s.shot !== sheetShot && '--tile',
+    '--v ' + s.model,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+function showSettingsWarnings(s) {
+  const model = models[s.model];
+  const allowed = versionSettings(s);
+  const messages = [];
+  $('stop').disabled = !allowed.stop;
+  for (const key of numberFields) {
+    const input = $(key);
+    const invalid = !input.validity.valid && (key !== 'stop' || allowed.stop);
+    input.setAttribute('aria-invalid', String(invalid));
+    if (invalid)
+      messages.push(key + ' は ' + input.min + '〜' + input.max + ' の整数を入力してください。');
+  }
+  $('quality').disabled = model.quality.length === 0;
+  for (const option of $('quality').options) {
+    option.disabled = !model.quality.includes(option.value);
+    option.hidden = option.disabled && model.quality.length > 0 && option.value !== s.quality;
+  }
+  const qualityInvalid = !$('quality').disabled && !allowed.quality;
+  $('quality').setAttribute('aria-invalid', String(qualityInvalid));
+  if (qualityInvalid)
+    messages.push('Qualityは ' + model.quality.join('、') + ' から選んでください。');
+  if (s.stop !== '' && !allowed.stop) messages.push('StopはV' + s.model + 'の出力から省略します。');
+  if (s.seed !== '' && !allowed.seed)
+    messages.push(
+      'Weirdが有効なためSeedを省略します。Seedを使う場合はWeirdを0または空欄にしてください。',
+    );
+  $('no').setAttribute('aria-invalid', String(!allowed.no));
+  if (!allowed.no)
+    messages.push('Noには除外語だけを入力してください。-- で始まる指定があるため省略します。');
+  const warning = $('settingsWarning');
+  warning.textContent = messages.join(' ');
+  warning.hidden = !s.useMidjourney || messages.length === 0;
+  $('settings').disabled = !s.useMidjourney;
+}
+
+function prompts(s) {
+  const values = s.values.map((v, i) => ({
+    ja: v.custom || v.selected,
+    en: v.custom || definitions[i].options.find((x) => x.ja === v.selected)?.en || '',
+  }));
+  const sheet = s.shot === sheetShot;
+  const background = backgrounds[s.background] || (sheet ? backgrounds.white : null);
+  const parameterText = params(s);
+  const scale =
+    bodyScales[[...$('bodySize').options].findIndex((option) => option.value === s.bodySize)];
+  const animalNames = values
+    .slice(originalFieldCount)
+    .map((value) => value.en)
+    .filter(Boolean);
+  const entries = values
+    .map((v, i) => (v.ja ? `${definitions[i].label}：${v.ja}` : ''))
+    .filter(Boolean);
+  const shots = [
+    'full-body environmental portrait',
+    'extreme close-up of the head',
+    'dramatic low-angle view conveying enormous scale',
+    'distant eyewitness photograph',
+    'front and side creature reference views',
+  ];
+  const style = Object.hasOwn(visualStyles, values[6].ja) ? visualStyles[values[6].ja] : null;
+  const shotIndex = [...$('shot').options].findIndex((o) => o.value === s.shot);
+  let shot = shots[shotIndex] || shots[0];
+  if (sheet)
+    shot =
+      'full-body character turnaround sheet, matching front, side and back views at the same scale, no props, no text';
+  else if (background && shotIndex === 0) shot = 'full-body portrait';
+  else if (background && shotIndex === 2) shot = 'dramatic low-angle view';
+  else if ((background || style) && shotIndex === 3) shot = 'distant viewpoint, eyewitness framing';
+  const design = style
+    ? '独創的な妖怪を1体、' + style.chat + 'で'
+    : '独創的でスーパーリアルな妖怪を1体';
+  const imageDetails = style
+    ? style.chat + '、' + style.detail
+    : '超写実的な実写表現、物理的な質感、自然な照明';
+  const styleDetails = style
+    ? 'intricate surface detail'
+    : 'hyperreal live-action photography, physically convincing materials, intricate surface detail, natural cinematic lighting';
+  const imageNotes = [
+    sheet
+      ? '同じ妖怪の全身を正面・側面・背面から同じ縮尺で並べたキャラクターシートにする。小物と文字は描かない。'
+      : '',
+    background
+      ? '画像の背景：' + background[0] + '。風景は描かず、出現場所は設定の説明だけに使う。'
+      : '',
+    s.detailLevel ? '描写の精細さ：' + s.detailLevel + '相当の細部を描写する。' : '',
+  ].filter(Boolean);
+  const visualDetails = [
+    styleDetails,
+    background ? '' : 'atmospheric environmental depth',
+    shot,
+    background?.[1],
+    s.detailLevel ? s.detailLevel + '-level fine detail' : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
+  return {
+    chat: `以下のイメージワードを融合させ、${design}創造してください。既存の妖怪や怪獣の安易な模倣は避け、単なるパーツの寄せ集めではなく、形態・素材・能力・生態が必然性を持って結び付く設計にしてください。\n\n${entries.join('\n')}\n${s.bodySize ? '体の大きさ：' + s.bodySize + '\n' : ''}構図：${sheet ? 'キャラクターシート' : background && shotIndex === 0 ? '全身像' : s.shot}\n${imageNotes.length ? imageNotes.join('\n') + '\n' : ''}${s.extra ? '追加指示：' + s.extra + '\n' : ''}\n【出力形式】\n1. 妖怪の名称（読み方・由来）\n2. 身体構造・体格・特徴的シルエット\n3. 材質・表面のディテール・色彩\n4. 生態・行動・能力の仕組み・弱点\n5. 出現環境・伝承・目撃時の状況\n6. Midjourney用英語プロンプト（1段落、${imageDetails}、構図を明記。画像内の文字は不要）\n7. 英語プロンプトの日本語訳\n${parameterText ? '8. 推奨パラメーターと調整の理由\n\nパラメーターの初期候補：' + parameterText + '。使用モデルに適合する場合のみ採用し、必要なら変更してください。' : '英語プロンプトにはMidjourneyのパラメーターを付けないでください。'}`,
+    mj: `An original Japanese yokai, ${values[0].en || 'an unknown entity'}${values[1].en ? ' fused with the visual embodiment of ' + values[1].en : ''}${animalNames.length ? ', with anatomy inspired by ' + animalNames.join(' and ') : ''}${scale ? ', ' + scale : ''}${values[2].en ? ', ' + values[2].en : ''}${values[3].en ? ', formed from ' + values[3].en : ''}${values[4].en ? ', anatomy visibly adapted for ' + values[4].en : ''}${!background && values[5].en ? ', encountered in a ' + values[5].en : ''}${values[6].en ? ', ' + values[6].en : ''}, coherent unfamiliar anatomy, distinctive silhouette, ${visualDetails}${s.extra ? ', ' + s.extra : ''}${parameterText ? ' ' + parameterText : ''}`,
+  };
+}
+function showPromptWarnings(s) {
+  const messages = [];
+  const sheet = s.shot === sheetShot;
+  const isolated = sheet || !!s.background;
+  const place = s.values[5];
+  if (isolated && (place.custom || place.selected))
+    messages.push('背景指定を優先します。出現場所は画像に描きません。');
+  if (sheet && s.useMidjourney && s.tile)
+    messages.push('キャラクターシートを優先するため、Tileを省略します。');
+  const freeText = [s.extra, ...s.values.map((value) => value.custom)];
+  if (
+    isolated &&
+    freeText.some((value) =>
+      /背景.{0,12}(描く|入れる|追加|にする)|(?:forest|city|mountain|landscape|scenery) background|background (?:with|of)/i.test(
+        value,
+      ),
+    )
+  ) {
+    messages.push('自由入力の背景指定が、選択した背景と競合していないか確認してください。');
+  }
+  if (freeText.some((value) => /(^|\s)--[a-z]/i.test(value))) {
+    messages.push(
+      '自由入力にMidjourneyのパラメーターらしき記述があります。設定欄との重複や競合を確認してください。',
+    );
+  }
+  const warning = $('promptWarnings');
+  warning.textContent = messages.join(' ');
+  warning.hidden = messages.length === 0;
+}
+function render() {
+  const state = getState();
+  showSettingsWarnings(state);
+  showPromptWarnings(state);
+  const p = prompts(state);
+  $('output').value = p[mode];
+  $('chatTab').setAttribute('aria-selected', String(mode === 'chat'));
+  $('mjTab').setAttribute('aria-selected', String(mode === 'mj'));
+  $('modeNote').textContent =
+    mode === 'chat'
+      ? 'ChatGPTで妖怪の名称・設定・英語プロンプトを生成するための指示文です。'
+      : '選択項目を定型英語に組み立てた簡易プロンプトです。';
+  $('openChat').href = mode === 'chat' ? 'https://chatgpt.com/' : 'https://www.midjourney.com/';
+  $('openChat').textContent = mode === 'chat' ? 'ChatGPTを開く ↗' : 'Midjourneyを開く ↗';
+}
+function notice(msg) {
+  $('notice').textContent = msg;
+}
+function persist() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(history));
+    return true;
+  } catch (e) {
+    notice('ブラウザに保存できません。ブラウザの保存設定を確認してください。');
+    return false;
+  }
+}
+function validRecord(r) {
+  const s = r?.state;
+  return (
+    typeof r?.id === 'string' &&
+    typeof r.date === 'string' &&
+    typeof r.favorite === 'boolean' &&
+    s &&
+    Array.isArray(s.values) &&
+    [originalFieldCount, definitions.length].includes(s.values.length) &&
+    s.values.every((v) => v && typeof v.selected === 'string' && typeof v.custom === 'string') &&
+    ['background', 'bodySize', 'detailLevel'].every(
+      (key) =>
+        s[key] === undefined || [...$(key).options].some((option) => option.value === s[key]),
+    ) &&
+    ['shot', 'extra'].every((key) => typeof s[key] === 'string') &&
+    [...$('ar').options].some((option) => option.value === s.ar) &&
+    (s.model === undefined || (typeof s.model === 'string' && Object.hasOwn(models, s.model))) &&
+    (s.preset === undefined || s.preset === '' || Object.hasOwn(presets, s.preset)) &&
+    ['stylize', 'chaos'].every((key) => s[key] === '' || validNumber(key, s[key])) &&
+    (s.weird === undefined || s.weird === '' || validNumber('weird', s.weird)) &&
+    (s.quality === undefined ||
+      [...$('quality').options].some((option) => option.value === s.quality)) &&
+    ['seed', 'stop'].every(
+      (key) => s[key] === undefined || s[key] === '' || validNumber(key, s[key]),
+    ) &&
+    (s.no === undefined || typeof s.no === 'string') &&
+    toggleFields.every((key) => s[key] === undefined || typeof s[key] === 'boolean')
+  );
+}
+function recordTitle(r) {
+  return (
+    [...r.state.values.slice(0, 2), ...r.state.values.slice(originalFieldCount)]
+      .map((v) => v.custom || v.selected)
+      .filter(Boolean)
+      .join(' × ') || '未設定'
+  );
+}
+function showHistory() {
+  const box = $('history');
+  box.replaceChildren();
+  const rows = history.filter((r) => !favoritesOnly || r.favorite);
+  if (!rows.length) {
+    box.textContent = favoritesOnly
+      ? 'お気に入りはまだありません。'
+      : '保存した組み合わせはまだありません。';
+    return;
+  }
+  rows.forEach((r) => {
+    const row = document.createElement('div');
+    row.className = 'record';
+    const info = document.createElement('div');
+    const b = document.createElement('b');
+    b.textContent = recordTitle(r);
+    const small = document.createElement('small');
+    small.textContent = new Date(r.date).toLocaleString('ja-JP');
+    info.append(b, small);
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    const button = (t, fn) => {
+      const el = document.createElement('button');
+      el.textContent = t;
+      el.onclick = fn;
+      return el;
+    };
+    actions.append(
+      button(r.favorite ? '★ お気に入り' : '☆ お気に入り', () => {
+        r.favorite = !r.favorite;
+        persist();
+        showHistory();
+      }),
+      button('復元', () => {
+        setState(r.state);
+        notice('履歴から復元しました。');
+        window.scrollTo(0, 0);
+      }),
+      button('削除', () => {
+        if (confirm('この履歴を削除しますか？')) {
+          history = history.filter((x) => x.id !== r.id);
+          persist();
+          showHistory();
+        }
+      }),
+    );
+    row.append(info, actions);
+    box.append(row);
+  });
+}
+function file(name, data, type) {
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$('random').onclick = () => {
+  definitions.forEach((d, i) => {
+    if (!$('l' + i).checked) {
+      $('f' + i).value = d.options[Math.floor(Math.random() * d.options.length)].ja;
+      $('c' + i).value = '';
+    }
+  });
+  render();
+  notice('新しい組み合わせを作成しました。');
+};
+$('reset').onclick = () => {
+  definitions.forEach((d, i) => {
+    $('f' + i).value = defaultMaterial(i);
+    $('c' + i).value = '';
+    $('l' + i).checked = false;
+  });
+  applySettings(defaultSettings);
+  render();
+  notice('初期設定に戻しました。');
+};
+for (const key of [...valueFields, ...toggleFields]) {
+  $(key).addEventListener('input', () => {
+    if (key === 'preset' && $('preset').value) {
+      applySettings({
+        ...presets[$('preset').value],
+        model: $('model').value,
+        preset: $('preset').value,
+        background: $('background').value,
+        useMidjourney: $('useMidjourney').checked,
+        bodySize: $('bodySize').value,
+        detailLevel: $('detailLevel').value,
+        extra: $('extra').value,
+      });
+    } else if (
+      ![
+        'model',
+        'preset',
+        'background',
+        'bodySize',
+        'detailLevel',
+        'extra',
+        'useMidjourney',
+      ].includes(key)
+    ) {
+      $('preset').value = '';
+    }
+    render();
+  });
+}
+$('chatTab').onclick = () => {
+  mode = 'chat';
+  render();
+};
+$('mjTab').onclick = () => {
+  mode = 'mj';
+  render();
+};
+$('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('output').value);
+    notice('コピーしました。');
+  } catch (e) {
+    $('output').select();
+    try {
+      if (document.execCommand('copy')) notice('コピーしました。');
+      else notice('Ctrl+C（MacはCommand+C）でコピーしてください。');
+    } catch (e) {
+      notice('Ctrl+C（MacはCommand+C）でコピーしてください。');
+    }
+  }
+};
+$('download').onclick = () =>
+  file('yokai-prompt.txt', '\ufeff' + $('output').value, 'text/plain;charset=utf-8');
+$('save').onclick = () => {
+  if (history.length >= 300) {
+    notice('履歴上限300件です。不要な履歴を削除してください。');
+    return;
+  }
+  history.unshift({
+    id: Date.now() + '-' + Math.random().toString(36).slice(2),
+    date: new Date().toISOString(),
+    favorite: false,
+    state: getState(),
+  });
+  if (persist()) notice('履歴に保存しました。');
+  showHistory();
+};
+$('filter').onclick = () => {
+  favoritesOnly = !favoritesOnly;
+  $('filter').textContent = favoritesOnly ? 'すべて表示' : 'お気に入りのみ表示';
+  showHistory();
+};
+render();
+showHistory();
