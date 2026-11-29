@@ -1,0 +1,547 @@
+// 空間ロケハン（背景プロンプトジェネレーター）の選択肢データ。
+// 選択肢を追加・変更するときは、基本的にこのファイルだけを編集します（CLAUDE.md 参照）。
+'use strict';
+
+// 各項目は [画面の見出し, 表示するパネル, 選択肢の一覧] です。
+// 選択肢の先頭が初期値です。各選択肢は [日本語の表示名, 英語プロンプト, 日本語の説明, ...補足] の並びです。
+// パネルは landscape/index.html の id（setting / finish / camera / layout）と対応します。
+const fields = {
+  era: [
+    '年代',
+    'setting',
+    [
+      ['1970年代', '1970s'],
+      ['古代', 'ancient era'],
+      ['中世', 'medieval era'],
+      ['19世紀', '19th century'],
+      ['1920年代', '1920s'],
+      ['1950年代', '1950s'],
+      ['1990年代', '1990s'],
+      ['現代', 'present day'],
+      ['近未来', 'near future'],
+      ['遠未来', 'distant future'],
+      ['年代不明', 'ambiguous era'],
+    ],
+  ],
+  region: [
+    'エリア',
+    'setting',
+    [
+      ['ヨーロッパ', 'Europe'],
+      ['日本', 'Japan'],
+      ['東アジア', 'East Asia'],
+      ['東南アジア', 'Southeast Asia'],
+      ['南アジア', 'South Asia'],
+      ['中央アジア', 'Central Asia'],
+      ['中東', 'Middle East'],
+      ['アフリカ', 'Africa'],
+      ['北米', 'North America'],
+      ['中南米', 'Latin America'],
+      ['オセアニア', 'Oceania'],
+      ['極地', 'polar region'],
+      ['架空地域', 'imaginary region'],
+      ['指定なし', ''],
+    ],
+  ],
+  place: [
+    '場所',
+    'setting',
+    [
+      ['映画館', 'cinema'],
+      ['駅', 'railway station'],
+      ['商店街', 'shopping street'],
+      ['港', 'harbor'],
+      ['高架下の市場', 'market beneath an elevated road'],
+      ['ホテル', 'hotel'],
+      ['団地', 'housing estate'],
+      ['工場', 'factory'],
+      ['温室', 'glasshouse'],
+      ['地下通路', 'underground passage'],
+      ['海岸', 'coastal landscape'],
+      ['山岳', 'mountain landscape'],
+      ['広場', 'public square'],
+      ['図書館', 'library'],
+      ['スタジオ', 'studio'],
+      ['田園風景', 'rural landscape of cultivated fields and farm lanes'],
+      ['都会', 'urban cityscape with dense buildings and busy streets'],
+      ['田舎', 'rural settlement with scattered homes and small roads'],
+      ['交差点', 'street intersection with several converging roads'],
+      ['学校', 'school grounds and buildings'],
+      ['車内（車）', 'view from inside a car, with seats and windows'],
+      ['車内（電車）', 'interior of a train carriage, with seats and windows'],
+      ['車内（バス）', 'interior of a bus, with rows of seats and windows'],
+      ['ライブ会場', 'live music venue with a stage and audience area'],
+    ],
+  ],
+  condition: [
+    '空間の状態',
+    'setting',
+    [
+      [
+        '廃墟',
+        'abandoned ruins, peeling paint and eroded surfaces',
+        '風化した素材や剥がれた塗装に廃墟の時間の経過が見える',
+      ],
+      ['整った空間', 'intact well-kept setting', '素材と輪郭がすっきり見える整った空間'],
+      ['無人', 'vacant, signs of recent use', '使われた痕跡が残る無人の空間'],
+      ['老朽化', 'weathered and worn, visible traces of repairs', '修繕の跡と表面の傷みが見える'],
+      [
+        '水没',
+        'partially submerged, still water reflecting the surroundings',
+        '浅く水没し、水面に周囲が映る',
+      ],
+      ['植物に覆われた', 'overgrown with vegetation', '隙間から植物が伸び、周囲を覆う'],
+    ],
+  ],
+  time: [
+    '時間帯',
+    'setting',
+    [
+      ['夕方', 'late afternoon', '夕方の光が落ちる'],
+      ['明け方', 'dawn', '明け方の薄明かりが広がる'],
+      ['朝', 'morning', '朝の光が差す'],
+      ['昼', 'midday', '昼の光がまわる'],
+      ['薄暮', 'blue hour', '薄暮の青みが広がる'],
+      ['深夜', 'deep night, available practical lighting', '深夜のわずかな光が残る'],
+    ],
+  ],
+  weather: [
+    '天候',
+    'setting',
+    [
+      ['雨上がり', 'after the rain, wet surfaces', '雨上がりの濡れた面に光が反射する'],
+      ['晴れ', 'clear skies', '澄んだ空の下に広がる'],
+      ['曇り', 'overcast sky', '曇天の均一な光に包まれる'],
+      ['霧', 'low drifting mist', '低く漂う霧が奥行きを分ける'],
+      ['降雪', 'light snowfall', '細かい雪が舞う'],
+      ['雨', 'rain, ripples on exposed surfaces', '雨が当たる場所に波紋が広がる'],
+      ['指定なし', '', ''],
+    ],
+  ],
+  season: [
+    '季節',
+    'setting',
+    [
+      ['指定なし', '', ''],
+      ['春', 'spring', '春の景色'],
+      ['夏', 'summer', '夏の景色'],
+      ['秋', 'autumn', '秋の景色'],
+      ['冬', 'winter', '冬の景色'],
+    ],
+  ],
+  nature: [
+    '自然要素',
+    'setting',
+    [
+      ['指定なし', '', ''],
+      ['海', 'ocean with an open horizon', '水平線まで広がる海を入れる'],
+      ['山', 'mountain ridges', '山の稜線を入れる'],
+      ['雪山', 'snow-covered mountains', '雪に覆われた山を入れる'],
+      ['川', 'river winding through the landscape', '風景の中を流れる川を入れる'],
+      ['滝', 'waterfall cascading over rock', '岩肌を流れ落ちる滝を入れる'],
+    ],
+  ],
+  extras: [
+    'エキストラ人数',
+    'setting',
+    [
+      ['なし（0人）', 'no people', '人物は描かない'],
+      ['1人', 'one background extra', '背景にエキストラを1人入れる'],
+      ['2人', 'two background extras', '背景にエキストラを2人入れる'],
+      ['3〜5人', 'three to five background extras', '背景にエキストラを3〜5人入れる'],
+      ['6〜10人', 'six to ten background extras', '背景にエキストラを6〜10人入れる'],
+      ['11〜30人', 'eleven to thirty background extras', '背景にエキストラを11〜30人入れる'],
+      [
+        '大勢（31人以上）',
+        'a crowd of at least thirty-one background extras',
+        '背景に31人以上のエキストラを入れる',
+      ],
+    ],
+  ],
+  style: [
+    '仕上がり',
+    'finish',
+    [
+      [
+        '油絵',
+        'oil painting, layered pigment and visible brushwork',
+        '重ねた絵具と筆の跡が見える油絵',
+      ],
+      ['写実的', 'photorealistic, natural material textures', '光と素材の質感を写実的に'],
+      [
+        'スーパーリアル',
+        'hyperrealism, precise surface textures and light reflections',
+        '表面の質感や微細な反射まで精密に描くスーパーリアル',
+      ],
+      ['絵画的', 'painterly shapes and expressive brushwork', '筆致と色面を活かした絵画的表現'],
+      [
+        '水彩画',
+        'watercolor, translucent washes and paper grain',
+        '透明なにじみと紙目が見える水彩画',
+      ],
+      [
+        '日本画',
+        'Japanese painting, mineral pigment texture on paper',
+        '岩絵具の粒子感と和紙の質感を活かした日本画',
+      ],
+      [
+        'アニメ風',
+        'anime background art, clean shapes and painted shadows',
+        '形の整理と塗り分けを活かしたアニメ背景',
+      ],
+      [
+        'POPアート',
+        'pop art, bold outlines and flat graphic shapes',
+        '輪郭と平らな色面を強調したPOPアート',
+      ],
+      [
+        '簡易印刷風',
+        'two-pass print texture, halftone dots and slight misregistration',
+        '網点とわずかな版ズレのある簡易印刷風',
+      ],
+      [
+        '木版画風',
+        'woodcut, carved marks and visible ink grain',
+        '彫り跡とインクの粒子が見える木版画風',
+      ],
+      [
+        '銅版画風',
+        'etching, finely crosshatched lines and plate tone',
+        '細い交差線と版面の濃淡を活かした銅版画風',
+      ],
+      [
+        'スーパークリア',
+        'exceptional clarity and crisp contours within the plane of focus',
+        'ピント面の輪郭と質感を澄んだ描写で鮮明に仕上げる',
+      ],
+      [
+        '4色版ズレ',
+        'four-color CMYK process print with slightly misregistered plates and colored edge offsets',
+        'CMYKの4版をわずかにずらし、輪郭に色版のズレを残す',
+        'cmyk',
+      ],
+      [
+        'ダブルトーン',
+        'duotone print with two inks layered across highlights and shadows',
+        '明部と暗部に2色のインクを重ねるダブルトーン',
+        'duotone',
+      ],
+      [
+        'ローキー',
+        'low-key lighting, predominantly dark tones and restrained highlights',
+        '暗部を画面の主体とし、ハイライトを小さく抑えるローキー',
+      ],
+      [
+        '硬調モノクロ',
+        'hard-contrast black-and-white, deep blacks and bright whites with few midtones',
+        '中間調を絞り、深い黒と明るい白を際立たせる硬調モノクロ',
+        'mono',
+      ],
+      [
+        'リソグラフ',
+        'risograph print with grainy ink, porous paper and slight registration drift',
+        'ざらついたインクと紙目、わずかな見当ズレがあるリソグラフ',
+      ],
+      [
+        '活版印刷',
+        'letterpress print with debossed ink impressions on thick paper',
+        '厚い紙にインクの押し跡を残す活版印刷',
+      ],
+      [
+        'シルクスクリーン',
+        'silkscreen print with opaque ink and clean flat color areas',
+        '不透明なインクを重ね、すっきりした色面を作るシルクスクリーン',
+      ],
+      [
+        '粗いハーフトーン',
+        'coarse halftone screen with large dots of varying size that define tonal values',
+        '粗い網点の大きさで明暗を作るハーフトーン',
+      ],
+      [
+        'ドット',
+        'regular dot pattern with clearly separated individual dots',
+        '独立した粒が見える均一なドット模様',
+      ],
+      [
+        'アメリカンコミック風',
+        'American comic-book background with bold ink contours and graphic shadow shapes',
+        '太いインク線とくっきりした影で描くアメリカンコミック風',
+      ],
+    ],
+  ],
+  palette: [
+    'パレット',
+    'finish',
+    [
+      ['自然な色', 'natural material colors', '素材本来の色を活かす', '#95aba0', '#41483e'],
+      [
+        'ビビッドな特色風',
+        'fluorescent magenta and deep navy spot colors on paper',
+        '蛍光ピンクと濃紺の特色風。紙の地色を余白に活かす',
+        '#ee509c',
+        '#23264e',
+      ],
+      [
+        '朱赤の特色風',
+        'vivid vermilion spot color on warm paper',
+        '朱赤の特色風。暖かい紙色を残す',
+        '#ed664f',
+        '#78584e',
+      ],
+      [
+        '差し色１色',
+        'muted grayscale with a single vivid amber accent',
+        'グレーを基調に、鮮やかな琥珀色を一部だけ使う',
+        '#daaa52',
+        '#505555',
+      ],
+      ['パステル', 'pale pastel colors', '淡いパステルカラーを重ねる', '#c6b2cf', '#718a84'],
+      [
+        'くすみ色',
+        'muted greens, brick reds and grays',
+        'くすんだ緑、レンガ色、グレー',
+        '#a38b72',
+        '#565a4f',
+      ],
+      ['白黒', 'black-and-white monochrome', '白黒のモノトーン', '#cbcaca', '#323232'],
+      ['セピア', 'sepia monochrome', '暖かいセピア単色', '#c2a67a', '#514132'],
+      ['青灰色', 'blue-gray monochrome', '冷たい青灰色の単色', '#9baec6', '#3e4b59'],
+    ],
+  ],
+  contrast: [
+    'コントラスト',
+    'finish',
+    [
+      ['標準', 'balanced tonal contrast', '明暗差は標準'],
+      ['柔らかい', 'soft tonal transitions, gentle contrast', '明暗をなだらかにつなぎ、柔らかく'],
+      [
+        '強め',
+        'strong contrast, defined shadows and highlights',
+        '影とハイライトをくっきり分け、コントラストを強く',
+      ],
+    ],
+  ],
+  detail: [
+    '描き込み',
+    'finish',
+    [
+      ['標準', 'selectively detailed', '見せ場に描き込みを集める'],
+      ['少なめ', 'simplified forms, large quiet areas', '形を単純にし、余白を広く取る'],
+      ['細密', 'meticulous rendering of surfaces and surroundings', '素材と周辺の細部まで描き込む'],
+    ],
+  ],
+  lens: [
+    'レンズ',
+    'camera',
+    [
+      [
+        '24–28mm 広角',
+        '24–28mm wide angle, broad foreground and visible surroundings',
+        '24〜28mm相当の広角で、手前と周囲の環境を広く見せる',
+      ],
+      [
+        '14–16mm 超広角',
+        '14–16mm ultra wide, expansive foreground and exaggerated near-to-far scale',
+        '14〜16mm相当の超広角で、手前を広く取り、遠近差を強調する',
+      ],
+      [
+        '35mm 準広角',
+        '35mm moderate wide angle, context with restrained perspective',
+        '35mm相当で、遠近の誇張を抑えながら場所の広がりを見せる',
+      ],
+      [
+        '50mm 標準',
+        '50mm normal lens, natural perspective and concentrated framing',
+        '50mm相当で、自然な遠近感と整理された画角にする',
+      ],
+      [
+        '85–135mm 中望遠',
+        '85–135mm telephoto framing from farther away, layered distant planes',
+        '85〜135mm相当で、離れた地点から前後の物を重ねて見せる',
+      ],
+      [
+        '魚眼',
+        'fisheye with pronounced curved lines near frame edges',
+        '魚眼で、画面の端に近い直線を大きく湾曲させる',
+      ],
+      [
+        'シフトレンズ',
+        'shift lens, corrected geometry and straight verticals where visible',
+        'シフトレンズで、画面に現れる建物の垂直線を整える',
+      ],
+    ],
+  ],
+  angle: [
+    'カメラアングル',
+    'camera',
+    [
+      ['目線の高さ', 'eye-level viewpoint, level camera', '立った人の目線の高さから水平に見る'],
+      [
+        '地面すれすれ',
+        'ground-level low angle, foreground surface enlarged',
+        '地面すれすれから見上げ、手前の地表を大きく見せる',
+      ],
+      [
+        '腰の高さ',
+        'waist-height viewpoint, visible foreground surface',
+        '腰の高さから見て、足元の面を広く入れる',
+      ],
+      [
+        '２階・屋上から',
+        'elevated viewpoint looking down from rooftop height',
+        '２階や屋上の高さから斜め下を見渡す',
+      ],
+      [
+        '低空ドローン',
+        'low-altitude drone, oblique view of upper surfaces and facades',
+        '屋根より少し上から斜め下を向き、上面と側面を両方見せる',
+      ],
+      [
+        '高空ドローン',
+        'high-altitude drone, oblique view showing surrounding terrain',
+        '高空から斜め下を向き、周囲の地形との関係まで見せる',
+      ],
+      [
+        '真上から俯瞰',
+        'straight-down overhead view, plan-like layout',
+        '真上から見下ろし、屋根や道などの配置を平面的に見せる',
+      ],
+      [
+        '真下から仰視',
+        'camera aimed directly upward, overhead structures dominate',
+        '真下から真上を向き、頭上の構造を画面いっぱいに入れる',
+      ],
+    ],
+  ],
+  focus: [
+    'ピント',
+    'camera',
+    [
+      ['全体にピント', 'deep focus throughout', '手前から奥までくっきり見せる'],
+      ['手前をぼかす', 'soft foreground, sharp midground', '手前をぼかして中景にピントを合わせる'],
+      [
+        '奥をぼかす',
+        'sharp foreground, soft distant background',
+        '手前にピントを合わせて奥をぼかす',
+      ],
+      [
+        'ティルト',
+        'tilted plane of focus, a narrow oblique band stays sharp with selective blur on both sides',
+        'ピント面を傾け、斜めに通る帯だけを鮮明にして、その両側をぼかす',
+      ],
+    ],
+  ],
+  effect: [
+    'レンズ効果',
+    'camera',
+    [
+      ['なし', '', ''],
+      [
+        '横に伸びるフレア',
+        'subtle horizontal lens flare from luminous highlights',
+        '明るい光源から横に細いフレアを伸ばす',
+      ],
+      [
+        '周辺の色にじみ',
+        'subtle color fringing near frame edges',
+        '周辺にわずかな色にじみを入れる',
+      ],
+      ['周辺減光', 'subtle vignette', '四隅をわずかに暗くする'],
+    ],
+  ],
+  light: [
+    '光の方向',
+    'camera',
+    [
+      ['左から', 'light from frame left', '光は画面左から'],
+      ['右から', 'light from frame right', '光は画面右から'],
+      ['逆光', 'backlight', '奥から逆光を当てる'],
+      ['上から', 'overhead light', '光は上から'],
+      ['拡散光', 'soft diffuse lighting', '全体を柔らかな拡散光で照らす'],
+    ],
+  ],
+  use: [
+    '用途',
+    'layout',
+    [
+      ['背景単体', 'standalone background artwork', '背景単体の作品として構成する'],
+      ['人物合成', 'background plate for adding a person', '人物を後から合成するための背景'],
+      ['商品合成', 'background plate for product compositing', '商品を後から合成するための背景'],
+      ['文字入れ', 'background for a title overlay', '文字を後から重ねるための背景'],
+    ],
+  ],
+  space: [
+    '余白の位置',
+    'layout',
+    [
+      ['指定なし', '', '', ''],
+      ['左', 'on the left', '左', 'left'],
+      ['右', 'on the right', '右', 'right'],
+      ['中央', 'in the center', '中央', 'center'],
+      ['上', 'at the top', '上', 'top'],
+      ['下', 'at the bottom', '下', 'bottom'],
+    ],
+  ],
+  ratio: [
+    '画面比率',
+    'layout',
+    [
+      ['横長 16:9', '16:9'],
+      ['縦長 9:16', '9:16'],
+      ['正方形 1:1', '1:1'],
+    ],
+  ],
+  resolution: [
+    '目標サイズ',
+    'layout',
+    [
+      ['4K', '3840'],
+      ['8K', '7680'],
+    ],
+  ],
+};
+const themes = [
+  ['静謐', 'quiet atmosphere and still forms', '静けさが伝わる落ち着いた空間'],
+  [
+    '退廃的',
+    'decadent atmosphere, faded ornament and traces of former splendor',
+    '色褪せた装飾とかつての華やかさが残る',
+  ],
+  [
+    'サイバーパンク',
+    'cyberpunk retrofit, exposed electronics and luminous signage',
+    '既存の建物や地形に露出した電子機器や発光看板が加わる',
+  ],
+  [
+    '異空間',
+    'surreal spatial discontinuities, structures connect at impossible angles',
+    '通路や建築がありえない角度でつながる',
+  ],
+  [
+    '夢のような',
+    'dreamlike haze and soft spatial transitions',
+    '霞と柔らかな境界が夢のように広がる',
+  ],
+  [
+    '不穏',
+    'unsettling stillness, looming shapes in the distance',
+    '遠くに迫る形と不穏な静けさがある',
+  ],
+];
+
+// 「用途」ごとに確保する余白の文言 [英語, 日本語]。
+const spaceText = [
+  ['quiet negative space', '細部を抑えた余白'],
+  [
+    'unobstructed space with visible floor for a full-body figure',
+    '全身の人物を配置できる、足元まで見える余白',
+  ],
+  [
+    'clear stable surface and uncluttered surroundings for a product',
+    '商品を置ける安定した面とすっきりした余白',
+  ],
+  [
+    'uncluttered low-detail space for legible title placement',
+    'タイトルを読みやすく載せられる、細部を抑えた余白',
+  ],
+];
