@@ -184,15 +184,19 @@ const fields = {
     'finish',
     [
       [
+        '写実的',
+        'photorealistic, true-to-life materials and natural light falloff',
+        '光と素材の質感を写真のように写実的に',
+      ],
+      [
+        'スーパーリアル',
+        'ultra-detailed high-resolution photograph, crisp micro-textures and accurate reflections',
+        '表面の質感や微細な反射まで精密に写した高精細な写真',
+      ],
+      [
         '油絵',
         'oil painting, layered pigment and visible brushwork',
         '重ねた絵具と筆の跡が見える油絵',
-      ],
-      ['写実的', 'photorealistic, natural material textures', '光と素材の質感を写実的に'],
-      [
-        'スーパーリアル',
-        'hyperrealism, precise surface textures and light reflections',
-        '表面の質感や微細な反射まで精密に描くスーパーリアル',
       ],
       ['絵画的', 'painterly shapes and expressive brushwork', '筆致と色面を活かした絵画的表現'],
       [
@@ -348,7 +352,7 @@ const fields = {
     [
       ['標準', 'selectively detailed', '見せ場に描き込みを集める'],
       ['少なめ', 'simplified forms, large quiet areas', '形を単純にし、余白を広く取る'],
-      ['細密', 'meticulous rendering of surfaces and surroundings', '素材と周辺の細部まで描き込む'],
+      ['細密', 'fine detail across surfaces and surroundings', '素材と周辺の細部まで描き込む'],
     ],
   ],
   lens: [
@@ -485,7 +489,7 @@ const fields = {
     '用途',
     'layout',
     [
-      ['背景単体', 'standalone background artwork', '背景単体の作品として構成する'],
+      ['背景単体', 'standalone background scene', '背景単体の作品として構成する'],
       ['人物合成', 'background plate for adding a person', '人物を後から合成するための背景'],
       ['商品合成', 'background plate for product compositing', '商品を後から合成するための背景'],
       ['文字入れ', 'background for a title overlay', '文字を後から重ねるための背景'],
@@ -549,6 +553,16 @@ const themes = [
     '遠くに迫る形と不穏な静けさがある',
   ],
 ];
+
+// 写真として仕上げる「仕上がり」の表示名。これらを選ぶと、ロケハン写真としての指定を加え、
+// 絵画やCGに寄らないようにします（Midjourney では --style raw と --no を付けます）。
+const photoStyles = ['写実的', 'スーパーリアル', 'スーパークリア', 'ローキー', '硬調モノクロ'];
+const photoText = {
+  lead: 'location scouting photograph',
+  en: 'shot on a full-frame digital camera, realistic exposure and dynamic range, natural color grading, subtle sensor grain',
+  no: 'painting, illustration, brushstrokes, drawing, CGI, 3D render',
+  ja: 'ロケハンで実際に撮影した写真として仕上げてください。フルサイズのデジタルカメラで撮ったような自然な露出と色、わずかな粒状感にし、絵画・イラスト・CGのような質感は避けてください。',
+};
 
 // 「用途」ごとに確保する余白の文言 [英語, 日本語]。
 const spaceText = [

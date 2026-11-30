@@ -219,7 +219,9 @@ function render() {
   const extrasJa = hasExtras
     ? '背景を主役にし、エキストラは' + (space[2] ? '余白を避けて' : '') + '配置してください。'
     : '';
+  const isPhoto = photoStyles.includes(style[0]);
   const english = [
+    isPhoto && photoText.lead,
     use[1],
     [locationEn, era[1]].filter(Boolean).join(', '),
     season[1],
@@ -229,6 +231,7 @@ function render() {
     natureEn,
     ...activeThemes.map((theme) => theme[1]),
     style[1],
+    isPhoto && photoText.en,
     finish.paletteEn,
     finish.contrastEn,
     detailEn,
@@ -244,12 +247,13 @@ function render() {
     .filter(Boolean)
     .join(', ');
   const japanese = [
-    scene + 'の背景画像を作ってください。' + use[2] + '。' + $('summary').textContent,
+    scene + (isPhoto ? 'のロケハン写真' : 'の背景画像') + 'を作ってください。' + use[2] + '。' + $('summary').textContent,
     '仕上がりは' +
       style[2] +
       '。' +
       [finish.paletteJa, finish.contrastJa, detailJa].filter(Boolean).join('。') +
-      '。',
+      '。' +
+      (isPhoto ? photoText.ja : ''),
     [view[2], lens[2], focus[2], !monoFringing && effect[2], light[2]].filter(Boolean).join('。') +
       '。',
     compositionJa + extrasJa + '読める文字やロゴは描かないでください。',
@@ -261,7 +265,8 @@ function render() {
       resolution[0] +
       '相当）です。',
   ].join('\n\n');
-  $('prompt').value = model === 'mid' ? english + ' --ar ' + ratio[1] : japanese;
+  const midParams = ' --ar ' + ratio[1] + (isPhoto ? ' --style raw --no ' + photoText.no : '');
+  $('prompt').value = model === 'mid' ? english + midParams : japanese;
   $('feedback').textContent = '';
 }
 

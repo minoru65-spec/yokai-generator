@@ -110,6 +110,11 @@ console.log('空間ロケハン (landscape/index.html)');
   const prompt = () => page.locator('textarea').first().inputValue();
   const first = await prompt();
   check(first.length > 50, 'プロンプトが表示される');
+  const missingPhoto = await page.evaluate(() =>
+    photoStyles.filter((name) => !fields.style[2].some((o) => o[0] === name)),
+  );
+  check(missingPhoto.length === 0, '写真の仕上がりが選択肢にある ' + missingPhoto.join(' / '));
+  check(first.includes('--style raw'), '初期値（写実的）で写真向けの指定が入る');
   let changed = false;
   for (let i = 0; i < 5 && !changed; i++) {
     await page.click('#roll');
