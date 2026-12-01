@@ -27,7 +27,16 @@ for (const [key, [title, group, options]] of Object.entries(fields)) {
   label.htmlFor = input.id = key;
   label.textContent = title;
   control.className = 'control';
-  for (const [name] of options) input.add(new Option(name));
+  if (optionGroups[key]) {
+    for (const [group, groupOptions] of optionGroups[key]) {
+      const optgroup = document.createElement('optgroup');
+      optgroup.label = group;
+      for (const [name] of groupOptions) optgroup.append(new Option(name));
+      input.append(optgroup);
+    }
+  } else {
+    for (const [name] of options) input.add(new Option(name));
+  }
   control.append(input);
   if (!alwaysKeep.includes(key)) control.append(makeLock(key, title));
   field.append(label, control);
@@ -93,7 +102,7 @@ function resolveFinish(style, palette, contrast) {
     };
   }
   if (style[3] === 'duotone') {
-    const spot = fields.palette[2][1];
+    const spot = fields.palette[2].find((option) => option[0] === 'ビビッドな特色風');
     if (palette !== spot) notices.push('ダブルトーンに蛍光ピンクと濃紺の2色を適用');
     return {
       palette: spot,
@@ -328,7 +337,9 @@ for (const button of document.querySelectorAll('[data-model]')) {
 }
 for (const button of document.querySelectorAll('[data-palette]')) {
   button.addEventListener('click', () => {
-    select.palette.selectedIndex = Number(button.dataset.palette);
+    select.palette.selectedIndex = fields.palette[2].findIndex(
+      (option) => option[0] === button.dataset.palette,
+    );
     select.contrast.selectedIndex = Number(button.dataset.contrast);
     render();
   });

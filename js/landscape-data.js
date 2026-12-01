@@ -2,9 +2,176 @@
 // 選択肢を追加・変更するときは、基本的にこのファイルだけを編集します（CLAUDE.md 参照）。
 'use strict';
 
+// 「仕上がり」と「パレット」は分類ごとにまとめて書きます。各分類は [分類名, 選択肢の一覧] で、
+// 画面ではプルダウンの中に分類名の見出しが付きます（下の fields ではつなげた一覧として使います）。
+// 仕上がりの分類: 写真 / 絵画 / イラスト・手描き / 版画・印刷。パレットの分類: 多色 / 特色・差し色 / 単色。
+// 「写真」の分類に入れた仕上がりは、自動的に写真向けの指定（下の photoText）が付きます。
+const styleGroups = [
+  [
+    '写真',
+    [
+      [
+        '写実的',
+        'photorealistic, true-to-life materials and natural light falloff',
+        '光と素材の質感を写真のように写実的に',
+      ],
+      [
+        'スーパーリアル',
+        'ultra-detailed high-resolution photograph, crisp micro-textures and accurate reflections',
+        '表面の質感や微細な反射まで精密に写した高精細な写真',
+      ],
+      [
+        'スーパークリア',
+        'exceptional clarity and crisp contours within the plane of focus',
+        'ピント面の輪郭と質感を澄んだ描写で鮮明に仕上げる',
+      ],
+      [
+        'ローキー',
+        'low-key lighting, predominantly dark tones and restrained highlights',
+        '暗部を画面の主体とし、ハイライトを小さく抑えるローキー',
+      ],
+      [
+        '硬調モノクロ',
+        'hard-contrast black-and-white, deep blacks and bright whites with few midtones',
+        '中間調を絞り、深い黒と明るい白を際立たせる硬調モノクロ',
+        'mono',
+      ],
+    ],
+  ],
+  [
+    '絵画',
+    [
+      ['油絵', 'oil painting, layered pigment and visible brushwork', '重ねた絵具と筆の跡が見える油絵'],
+      ['絵画的', 'painterly shapes and expressive brushwork', '筆致と色面を活かした絵画的表現'],
+      ['水彩画', 'watercolor, translucent washes and paper grain', '透明なにじみと紙目が見える水彩画'],
+      ['日本画', 'Japanese painting, mineral pigment texture on paper', '岩絵具の粒子感と和紙の質感を活かした日本画'],
+      [
+        '点描',
+        'pointillism, countless small dabs of pure color placed side by side that blend optically from a distance',
+        '純色の細かな点を並べ、離れて見ると色が混ざり合う点描',
+      ],
+    ],
+  ],
+  [
+    'イラスト・手描き',
+    [
+      ['アニメ風', 'anime background art, clean shapes and painted shadows', '形の整理と塗り分けを活かしたアニメ背景'],
+      [
+        'アメリカンコミック風',
+        'American comic-book background with bold ink contours and graphic shadow shapes',
+        '太いインク線とくっきりした影で描くアメリカンコミック風',
+      ],
+      ['POPアート', 'pop art, bold outlines and flat graphic shapes', '輪郭と平らな色面を強調したPOPアート'],
+      [
+        '幼児絵',
+        'young child\'s crayon drawing on paper, wobbly naive outlines, simplified shapes, uneven coloring that strays outside the lines',
+        '幼い子どもがクレヨンで描いたような、たどたどしい線と素朴な形、はみ出した塗りの幼児絵',
+      ],
+      [
+        '黒板アート',
+        'chalkboard art drawn with colored chalk on a dark green blackboard, dusty chalk strokes and finger-smudged blending',
+        '深緑の黒板にカラーチョークで描き、粉っぽい線と指でこすったぼかしを残す黒板アート',
+      ],
+    ],
+  ],
+  [
+    '版画・印刷',
+    [
+      ['木版画風', 'woodcut, carved marks and visible ink grain', '彫り跡とインクの粒子が見える木版画風'],
+      ['銅版画風', 'etching, finely crosshatched lines and plate tone', '細い交差線と版面の濃淡を活かした銅版画風'],
+      [
+        'リソグラフ',
+        'risograph print with grainy ink, porous paper and slight registration drift',
+        'ざらついたインクと紙目、わずかな見当ズレがあるリソグラフ',
+      ],
+      [
+        '活版印刷',
+        'letterpress print with debossed ink impressions on thick paper',
+        '厚い紙にインクの押し跡を残す活版印刷',
+      ],
+      [
+        'シルクスクリーン',
+        'silkscreen print with opaque ink and clean flat color areas',
+        '不透明なインクを重ね、すっきりした色面を作るシルクスクリーン',
+      ],
+      [
+        '簡易印刷風',
+        'two-pass print texture, halftone dots and slight misregistration',
+        '網点とわずかな版ズレのある簡易印刷風',
+      ],
+      [
+        '4色版ズレ',
+        'four-color CMYK process print with slightly misregistered plates and colored edge offsets',
+        'CMYKの4版をわずかにずらし、輪郭に色版のズレを残す',
+        'cmyk',
+      ],
+      [
+        'ダブルトーン',
+        'duotone print with two inks layered across highlights and shadows',
+        '明部と暗部に2色のインクを重ねるダブルトーン',
+        'duotone',
+      ],
+      [
+        '粗いハーフトーン',
+        'coarse halftone screen with large dots of varying size that define tonal values',
+        '粗い網点の大きさで明暗を作るハーフトーン',
+      ],
+      ['ドット', 'regular dot pattern with clearly separated individual dots', '独立した粒が見える均一なドット模様'],
+    ],
+  ],
+];
+
+const paletteGroups = [
+  [
+    '多色',
+    [
+      ['自然な色', 'natural material colors', '素材本来の色を活かす', '#95aba0', '#41483e'],
+      ['パステル', 'pale pastel colors', '淡いパステルカラーを重ねる', '#c6b2cf', '#718a84'],
+      ['くすみ色', 'muted greens, brick reds and grays', 'くすんだ緑、レンガ色、グレー', '#a38b72', '#565a4f'],
+    ],
+  ],
+  [
+    '特色・差し色',
+    [
+      [
+        'ビビッドな特色風',
+        'fluorescent magenta and deep navy spot colors on paper',
+        '蛍光ピンクと濃紺の特色風。紙の地色を余白に活かす',
+        '#ee509c',
+        '#23264e',
+      ],
+      [
+        '朱赤の特色風',
+        'vivid vermilion spot color on warm paper',
+        '朱赤の特色風。暖かい紙色を残す',
+        '#ed664f',
+        '#78584e',
+      ],
+      [
+        '差し色１色',
+        'muted grayscale with a single vivid amber accent',
+        'グレーを基調に、鮮やかな琥珀色を一部だけ使う',
+        '#daaa52',
+        '#505555',
+      ],
+    ],
+  ],
+  [
+    '単色',
+    [
+      ['白黒', 'black-and-white monochrome', '白黒のモノトーン', '#cbcaca', '#323232'],
+      ['セピア', 'sepia monochrome', '暖かいセピア単色', '#c2a67a', '#514132'],
+      ['青灰色', 'blue-gray monochrome', '冷たい青灰色の単色', '#9baec6', '#3e4b59'],
+    ],
+  ],
+];
+
+// 分類つきの項目と分類の一覧。画面でプルダウンに見出しを付けるのに使います。
+const optionGroups = { style: styleGroups, palette: paletteGroups };
+
 // 各項目は [画面の見出し, 表示するパネル, 選択肢の一覧] です。
 // 選択肢の先頭が初期値です。各選択肢は [日本語の表示名, 英語プロンプト, 日本語の説明, ...補足] の並びです。
-// パネルは landscape/index.html の id（setting / finish / camera / layout）と対応します。
+// パネルは landscape/index.html の id（setting / finish / color / camera / layout）と対応します。
 const fields = {
   era: [
     '年代',
@@ -179,163 +346,11 @@ const fields = {
       ],
     ],
   ],
-  style: [
-    '仕上がり',
-    'finish',
-    [
-      [
-        '写実的',
-        'photorealistic, true-to-life materials and natural light falloff',
-        '光と素材の質感を写真のように写実的に',
-      ],
-      [
-        'スーパーリアル',
-        'ultra-detailed high-resolution photograph, crisp micro-textures and accurate reflections',
-        '表面の質感や微細な反射まで精密に写した高精細な写真',
-      ],
-      [
-        '油絵',
-        'oil painting, layered pigment and visible brushwork',
-        '重ねた絵具と筆の跡が見える油絵',
-      ],
-      ['絵画的', 'painterly shapes and expressive brushwork', '筆致と色面を活かした絵画的表現'],
-      [
-        '水彩画',
-        'watercolor, translucent washes and paper grain',
-        '透明なにじみと紙目が見える水彩画',
-      ],
-      [
-        '日本画',
-        'Japanese painting, mineral pigment texture on paper',
-        '岩絵具の粒子感と和紙の質感を活かした日本画',
-      ],
-      [
-        'アニメ風',
-        'anime background art, clean shapes and painted shadows',
-        '形の整理と塗り分けを活かしたアニメ背景',
-      ],
-      [
-        'POPアート',
-        'pop art, bold outlines and flat graphic shapes',
-        '輪郭と平らな色面を強調したPOPアート',
-      ],
-      [
-        '簡易印刷風',
-        'two-pass print texture, halftone dots and slight misregistration',
-        '網点とわずかな版ズレのある簡易印刷風',
-      ],
-      [
-        '木版画風',
-        'woodcut, carved marks and visible ink grain',
-        '彫り跡とインクの粒子が見える木版画風',
-      ],
-      [
-        '銅版画風',
-        'etching, finely crosshatched lines and plate tone',
-        '細い交差線と版面の濃淡を活かした銅版画風',
-      ],
-      [
-        'スーパークリア',
-        'exceptional clarity and crisp contours within the plane of focus',
-        'ピント面の輪郭と質感を澄んだ描写で鮮明に仕上げる',
-      ],
-      [
-        '4色版ズレ',
-        'four-color CMYK process print with slightly misregistered plates and colored edge offsets',
-        'CMYKの4版をわずかにずらし、輪郭に色版のズレを残す',
-        'cmyk',
-      ],
-      [
-        'ダブルトーン',
-        'duotone print with two inks layered across highlights and shadows',
-        '明部と暗部に2色のインクを重ねるダブルトーン',
-        'duotone',
-      ],
-      [
-        'ローキー',
-        'low-key lighting, predominantly dark tones and restrained highlights',
-        '暗部を画面の主体とし、ハイライトを小さく抑えるローキー',
-      ],
-      [
-        '硬調モノクロ',
-        'hard-contrast black-and-white, deep blacks and bright whites with few midtones',
-        '中間調を絞り、深い黒と明るい白を際立たせる硬調モノクロ',
-        'mono',
-      ],
-      [
-        'リソグラフ',
-        'risograph print with grainy ink, porous paper and slight registration drift',
-        'ざらついたインクと紙目、わずかな見当ズレがあるリソグラフ',
-      ],
-      [
-        '活版印刷',
-        'letterpress print with debossed ink impressions on thick paper',
-        '厚い紙にインクの押し跡を残す活版印刷',
-      ],
-      [
-        'シルクスクリーン',
-        'silkscreen print with opaque ink and clean flat color areas',
-        '不透明なインクを重ね、すっきりした色面を作るシルクスクリーン',
-      ],
-      [
-        '粗いハーフトーン',
-        'coarse halftone screen with large dots of varying size that define tonal values',
-        '粗い網点の大きさで明暗を作るハーフトーン',
-      ],
-      [
-        'ドット',
-        'regular dot pattern with clearly separated individual dots',
-        '独立した粒が見える均一なドット模様',
-      ],
-      [
-        'アメリカンコミック風',
-        'American comic-book background with bold ink contours and graphic shadow shapes',
-        '太いインク線とくっきりした影で描くアメリカンコミック風',
-      ],
-    ],
-  ],
-  palette: [
-    'パレット',
-    'finish',
-    [
-      ['自然な色', 'natural material colors', '素材本来の色を活かす', '#95aba0', '#41483e'],
-      [
-        'ビビッドな特色風',
-        'fluorescent magenta and deep navy spot colors on paper',
-        '蛍光ピンクと濃紺の特色風。紙の地色を余白に活かす',
-        '#ee509c',
-        '#23264e',
-      ],
-      [
-        '朱赤の特色風',
-        'vivid vermilion spot color on warm paper',
-        '朱赤の特色風。暖かい紙色を残す',
-        '#ed664f',
-        '#78584e',
-      ],
-      [
-        '差し色１色',
-        'muted grayscale with a single vivid amber accent',
-        'グレーを基調に、鮮やかな琥珀色を一部だけ使う',
-        '#daaa52',
-        '#505555',
-      ],
-      ['パステル', 'pale pastel colors', '淡いパステルカラーを重ねる', '#c6b2cf', '#718a84'],
-      [
-        'くすみ色',
-        'muted greens, brick reds and grays',
-        'くすんだ緑、レンガ色、グレー',
-        '#a38b72',
-        '#565a4f',
-      ],
-      ['白黒', 'black-and-white monochrome', '白黒のモノトーン', '#cbcaca', '#323232'],
-      ['セピア', 'sepia monochrome', '暖かいセピア単色', '#c2a67a', '#514132'],
-      ['青灰色', 'blue-gray monochrome', '冷たい青灰色の単色', '#9baec6', '#3e4b59'],
-    ],
-  ],
+  style: ['仕上がり', 'finish', styleGroups.flatMap(([, options]) => options)],
+  palette: ['パレット', 'color', paletteGroups.flatMap(([, options]) => options)],
   contrast: [
     'コントラスト',
-    'finish',
+    'color',
     [
       ['標準', 'balanced tonal contrast', '明暗差は標準'],
       ['柔らかい', 'soft tonal transitions, gentle contrast', '明暗をなだらかにつなぎ、柔らかく'],
@@ -554,9 +569,9 @@ const themes = [
   ],
 ];
 
-// 写真として仕上げる「仕上がり」の表示名。これらを選ぶと、ロケハン写真としての指定を加え、
+// 写真として仕上げる「仕上がり」の表示名（仕上がりの「写真」の分類から作ります）。これらを選ぶと、ロケハン写真としての指定を加え、
 // 絵画やCGに寄らないようにします（Midjourney では --style raw と --no を付けます）。
-const photoStyles = ['写実的', 'スーパーリアル', 'スーパークリア', 'ローキー', '硬調モノクロ'];
+const photoStyles = styleGroups.find(([group]) => group === '写真')[1].map(([name]) => name);
 const photoText = {
   lead: 'location scouting photograph',
   en: 'shot on a full-frame digital camera, realistic exposure and dynamic range, natural color grading, subtle sensor grain',

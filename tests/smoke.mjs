@@ -115,6 +115,22 @@ console.log('空間ロケハン (landscape/index.html)');
   );
   check(missingPhoto.length === 0, '写真の仕上がりが選択肢にある ' + missingPhoto.join(' / '));
   check(first.includes('--style raw'), '初期値（写実的）で写真向けの指定が入る');
+  const groups = await page.evaluate(() =>
+    Object.keys(optionGroups).map((key) => [
+      fields[key][0],
+      fields[key][2].length,
+      document.querySelectorAll('#' + key + ' optgroup').length === optionGroups[key].length,
+      [...document.getElementById(key).options].every((o, i) => o.text === fields[key][2][i][0]),
+    ]),
+  );
+  for (const [title, count, hasGroups, sameOrder] of groups) {
+    check(count > 0 && hasGroups && sameOrder, `${title}: 分類の見出し付きで並ぶ`);
+  }
+  await page.selectOption('#style', '黒板アート');
+  check((await prompt()).includes('chalkboard') && !(await prompt()).includes('--style raw'), '絵の仕上がりでは写真向けの指定が入らない');
+  await page.selectOption('#style', '写実的');
+  await page.click('[data-palette="白黒"][data-contrast="2"]');
+  check((await page.inputValue('#palette')) === '白黒', 'カラープリセットでパレットが変わる');
   let changed = false;
   for (let i = 0; i < 5 && !changed; i++) {
     await page.click('#roll');

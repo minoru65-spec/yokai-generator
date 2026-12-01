@@ -29,6 +29,7 @@ header {
 }
 h1,
 h2,
+h3,
 p {
   margin: 0;
 }
@@ -41,6 +42,19 @@ h1 {
 h2 {
   font-size: 1.08rem;
   margin-bottom: 12px;
+}
+h3 {
+  font-size: 0.95rem;
+  color: var(--accent);
+  margin: 4px 0 2px;
+}
+h3 ~ h3 {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+h3 + .muted {
+  margin-bottom: 10px;
 }
 header p,
 .muted,
