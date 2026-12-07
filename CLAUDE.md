@@ -10,7 +10,7 @@ GitHub Pages で公開しています: https://minoru65-spec.github.io/yokai-gen
 | ページ | URL | 内容 |
 | --- | --- | --- |
 | 妖怪創造 GENERATOR | `/` (`index.html`) | 素材を組み合わせ、ChatGPT 用の指示文と Midjourney 用の簡易プロンプトを作る |
-| 空間ロケハン | `/landscape/` (`landscape/index.html`) | 時代・場所・画風・レンズなどから背景用プロンプトを作る |
+| 空間ロケハン | `/landscape/` (`landscape/index.html`) | 時代・場所・小物・画風などから、風景・建物・静物（デッサン用を含む）のプロンプトを作る |
 
 ## ファイル構成
 
@@ -22,6 +22,8 @@ css/landscape.css       空間ロケハンの見た目
 js/yokai-data.js        妖怪ジェネレーターの選択肢データ   ← 選択肢の追加・変更はここ
 js/yokai-app.js         妖怪ジェネレーターの処理とプロンプト組み立て
 js/landscape-data.js    空間ロケハンの選択肢データ         ← 選択肢の追加・変更はここ
+js/landscape-place-data.js  空間ロケハンの建造物（グレード、外観・エントランス・内観）
+js/landscape-prop-data.js   空間ロケハンの味付け（小物・動植物など）と静物・デッサン
 js/landscape-app.js     空間ロケハンの処理とプロンプト組み立て
 tests/smoke.mjs         動作確認テスト
 ```
@@ -52,6 +54,13 @@ tests/smoke.mjs         動作確認テスト
 `js/landscape-data.js` の `fields` の該当項目に追加します。各選択肢は `[日本語の表示名, 英語プロンプト, 日本語の説明, ...補足]` です。
 補足は項目によって意味が異なります（例: 仕上がりの4番目 `'mono'` `'cmyk'` `'duotone'` は処理の切り替え、パレットの4・5番目は図の空と地面の色、余白の位置の4番目は図の配置クラス）。既存の行に合わせて書いてください。各項目の先頭の選択肢が初期値です。
 
+- **場所** … `placeGroups` に追加し、`js/landscape-prop-data.js` の `placeProps` に味付けの候補を書く。建造物なら `js/landscape-place-data.js` の `buildings` にグレードと範囲も書く。年代やエリアが限られる場所は `placeRules` に条件を書く
+- **味付け**（アイテム、小物・置物、設置物、動物、植物） … `props` に1行追加し、出したい場所の `placeProps` に名前を足す
+- **静物のモチーフ** … `motifs`。相性のよい組み合わせは `stillSets`、デッサンの課題は `drawingPresets`
+- 年代・エリア・季節・グレードなどの「条件」の記号は、`js/landscape-place-data.js` と `js/landscape-prop-data.js` の冒頭のコメントを参照
+
+Claude の Artifact にも同じ内容を公開しています（空間ロケハン）。`css/landscape.css`、`landscape/index.html` の `<main>`、`js/landscape-*.js` を1つの HTML にまとめたもので、こちらを直したら Artifact も更新してください。
+
 ## 動作確認
 
 変更後は必ず次を実行してください。
@@ -62,7 +71,7 @@ node tests/smoke.mjs
 
 Playwright（Chromium 付き）が必要です。入っていない環境では、`npm install --no-save playwright && npx playwright install chromium` で一時的に入れてから実行します（`package.json` は作らない）。
 
-テストは両ページを開いて、スクリプトのエラー、データの重複や不足、プロンプト生成、ランダム生成、履歴の保存を確認します。
+テストは両ページを開いて、スクリプトのエラー、データの重複や不足、プロンプト生成、ランダム生成、まるっと生成の矛盾、履歴の保存を確認します。
 画面の見た目を変えたときは、ブラウザで `index.html` と `landscape/index.html` を開いて、PC幅とスマホ幅（約390px）の両方で崩れがないか確認してください。
 
 ## 公開（デプロイ）

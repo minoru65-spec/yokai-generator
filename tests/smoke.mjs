@@ -119,7 +119,7 @@ console.log('空間ロケハン (landscape/index.html)');
     Object.keys(optionGroups).map((key) => [
       fields[key][0],
       fields[key][2].length,
-      document.querySelectorAll('#' + key + ' optgroup').length === optionGroups[key].length,
+      document.querySelectorAll('#' + key + ' optgroup').length === optionGroups[key].filter(([name]) => name).length,
       [...document.getElementById(key).options].every((o, i) => o.text === fields[key][2][i][0]),
     ]),
   );
@@ -132,11 +132,116 @@ console.log('空間ロケハン (landscape/index.html)');
   await page.click('[data-palette="白黒"][data-contrast="2"]');
   check((await page.inputValue('#palette')) === '白黒', 'カラープリセットでパレットが変わる');
   let changed = false;
+  await page.click('summary:text("意外な組み合わせ")');
   for (let i = 0; i < 5 && !changed; i++) {
     await page.click('#roll');
     changed = (await prompt()) !== first;
   }
-  check(changed, 'おまかせで内容が変わる');
+  check(changed, 'ランダムで内容が変わる');
+
+  // 建造物・味付け・静物のデータ
+  const problems = await page.evaluate(() => {
+    const list = [];
+    const places = fields.place[2].map((o) => o[0]);
+    const known = /^(e\d?-\d?|r.+|s[春夏秋冬|]+|a[^a-z].*|g[123]+|in|out|mass|fly|fresh|big|pot|nowin|open|atrium|tight|hall|polar)$/;
+    const rule = (name, text) => words(text).forEach((w) => known.test(w) || list.push(name + ' の条件 ' + w));
+    const regions = fields.region[2].map((o) => o[0]);
+    const areaNames = new Set();
+    for (const [place, b] of Object.entries(buildings)) {
+      if (!places.includes(place)) list.push('場所にない建造物 ' + place);
+      if (b.grades.length !== 3 || b.grades.some((g) => g.length !== 4)) list.push(place + ' のグレード');
+      for (const [view, areas] of Object.entries(b.views)) {
+        if (!viewText[view]) list.push(place + ' の範囲 ' + view);
+        for (const [name, en, text] of areas) {
+          areaNames.add(name);
+          if (!en) list.push(place + ' ' + name);
+          rule(place + ' ' + name, text);
+        }
+        for (const grade of ['1', '2', '3']) {
+          if (!areas.some((a) => fits(a[2], { era: '現代', region: '日本', grade }))) list.push(place + ' ' + view + ' グレード' + grade + ' に候補がない');
+        }
+      }
+    }
+    for (const place of places) if (!placeProps[place]) list.push('味付けの候補がない ' + place);
+    for (const [place, text] of Object.entries(placeProps)) {
+      for (const name of words(text)) if (!propByName.has(name)) list.push(place + ' の味付け ' + name);
+    }
+    if (propByName.size !== propList.length) list.push('味付けの名前が重複');
+    const used = new Set(Object.values(placeProps).flatMap(words));
+    for (const item of propList) {
+      rule(item.ja, item.rule);
+      if (!used.has(item.ja)) list.push('どの場所にも出ない味付け ' + item.ja);
+      for (const w of words(item.rule)) {
+        if (w[0] === 'r') w.slice(1).split('|').forEach((n) => regions.includes(n) || list.push(item.ja + ' のエリア ' + n));
+        if (/^a[^a-z]/.test(w)) w.slice(1).split('|').forEach((n) => areaNames.has(n) || list.push(item.ja + ' の場所 ' + n));
+      }
+    }
+    const motifNames = motifList.map((m) => m[0]);
+    if (new Set(motifNames).size !== motifNames.length) list.push('モチーフの名前が重複');
+    const wanted = [...stillSets, ...drawingPresets.flatMap(([, p]) => p.map((x) => x[1]))].flatMap(words);
+    for (const name of wanted) if (!motifNames.includes(name)) list.push('モチーフにない ' + name);
+    return list;
+  });
+  check(problems.length === 0, '建造物・味付け・静物のデータに不備がない ' + problems.join(' / '));
+
+  // まるっと生成を繰り返し、矛盾した組み合わせが出ないことを確かめる
+  const clashes = await page.evaluate(() => {
+    const bad = new Set();
+    const seen = new Set();
+    for (const scope of ['scene', 'building', 'still', 'all', 'props']) {
+      $('scope').value = scope;
+      for (let i = 0; i < 400; i++) {
+        whole();
+        if (!$('prompt').value || /undefined|null|false|, ,/.test($('prompt').value)) bad.add('出力が不正: ' + $('prompt').value);
+        for (const n of variants[0].notices) bad.add(scope + ': ' + n);
+        if (mode !== 'scene') continue;
+        const place = chosen('place')[0];
+        seen.add(place);
+        const context = propContext();
+        if (!fits(placeRules[place], context)) bad.add('場所 ' + place + ' ' + context.era + ' ' + context.region);
+        if (scope === 'building' && !buildings[place]) bad.add('建造物以外 ' + place);
+        if (context.snow && context.season !== '冬') bad.add('冬以外の雪');
+        for (const state of Object.values(propRows)) {
+          if (state.item && !fits(state.item.rule, context)) bad.add('味付け ' + state.item.ja + ' @ ' + place);
+        }
+      }
+    }
+    for (const [name] of fields.place[2].slice(1)) if (!seen.has(name)) bad.add('一度も出ない場所 ' + name);
+    return [...bad].slice(0, 8);
+  });
+  check(clashes.length === 0, 'まるっと生成で矛盾が出ない ' + clashes.join(' / '));
+
+  // 固定した項目を守る
+  await page.reload();
+  const kept = await page.evaluate(() => {
+    setValue('place', 'ホテル');
+    setValue('grade', '高級');
+    update();
+    setValue('view', '内観');
+    update();
+    setValue('area', 'ロビー');
+    for (const key of ['grade', 'area']) document.querySelector('[data-lock="' + key + '"]').click();
+    for (let i = 0; i < 200; i++) {
+      (i % 4 ? whole : roll)();
+      if (mode !== 'scene' || chosen('place')[0] !== 'ホテル' || chosen('grade')[0] !== '高級' || chosen('area')[0] !== 'ロビー') return false;
+    }
+    return true;
+  });
+  check(kept, '鍵で固定した場所・グレードを守る');
+  await page.check('#series');
+  check((await page.locator('#variants button').count()) === 3, '建物一式で3枚分のプロンプトが出る');
+  await page.uncheck('#series');
+
+  // 静物とデッサン
+  await page.click('[data-mode="still"]');
+  await page.click('#simple');
+  check((await prompt()).includes('a single isolated subject'), 'シンプルな静物のプロンプト');
+  await page.click('#drawing button:text-is("上級")');
+  check((await prompt()).includes('kettle') && (await prompt()).includes('--ar 4:3'), 'デッサン用プリセット');
+  check((await page.textContent('#assignment')).includes('5時間'), '課題文が出る');
+  check((await page.locator('#variants button').count()) === 2, 'カラーと白黒版が出る');
+  await page.fill('#still-free', '青い陶器の鳥 / blue ceramic bird');
+  check((await prompt()).includes('blue ceramic bird') && !(await prompt()).includes('青い'), '自由入力の英語を使う');
   check(errors.length === 0, 'エラーなし ' + errors.join(' / '));
   await page.close();
 }
