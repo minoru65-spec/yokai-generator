@@ -166,8 +166,76 @@ const paletteGroups = [
   ],
 ];
 
+// 場所の分類。分類名が空のものは見出しなしで並びます。
+// 建造物を足すときは landscape-place-data.js（範囲・グレード）と landscape-prop-data.js（味付けの候補）にも書きます。
+const placeGroups = [
+  [
+    '',
+    [
+      ['指定なし', ''],
+    ],
+  ],
+  [
+    '建造物',
+    [
+      ['映画館', 'cinema'],
+      ['駅', 'railway station'],
+      ['ホテル', 'hotel'],
+      ['旅館', 'traditional Japanese ryokan inn'],
+      ['団地', 'housing estate'],
+      ['洋館', 'Western-style mansion'],
+      ['工場', 'factory'],
+      ['温室', 'glasshouse'],
+      ['図書館', 'library'],
+      ['学校', 'school grounds and buildings'],
+      ['病院', 'hospital'],
+      ['スタジオ', 'studio'],
+      ['ライブ会場', 'live music venue with a stage and audience area'],
+      ['神社・寺', 'Japanese shrine or temple'],
+      ['銭湯', 'Japanese public bathhouse'],
+    ],
+  ],
+  [
+    'お店・市場',
+    [
+      ['喫茶店', 'coffee shop'],
+      ['食堂・酒場', 'eatery and tavern'],
+      ['百貨店', 'department store'],
+      ['商店街', 'shopping street'],
+      ['高架下の市場', 'market beneath an elevated road'],
+    ],
+  ],
+  [
+    '街・交通',
+    [
+      ['港', 'harbor'],
+      ['地下通路', 'underground passage'],
+      ['広場', 'public square'],
+      ['都会', 'urban cityscape with dense buildings and busy streets'],
+      ['交差点', 'street intersection with several converging roads'],
+    ],
+  ],
+  [
+    '自然・田園',
+    [
+      ['海岸', 'coastal landscape'],
+      ['山岳', 'mountain landscape'],
+      ['田園風景', 'rural landscape of cultivated fields and farm lanes'],
+      ['田舎', 'rural settlement with scattered homes and small roads'],
+    ],
+  ],
+  [
+    '車内',
+    [
+      ['車内（車）', 'view from inside a car, with seats and windows'],
+      ['車内（電車）', 'interior of a train carriage, with seats and windows'],
+      ['車内（バス）', 'interior of a bus, with rows of seats and windows'],
+    ],
+  ],
+];
+
 // 分類つきの項目と分類の一覧。画面でプルダウンに見出しを付けるのに使います。
-const optionGroups = { style: styleGroups, palette: paletteGroups };
+const optionGroups = { place: placeGroups, style: styleGroups, palette: paletteGroups };
 
 // 各項目は [画面の見出し, 表示するパネル, 選択肢の一覧] です。
 // 選択肢の先頭が初期値です。各選択肢は [日本語の表示名, 英語プロンプト, 日本語の説明, ...補足] の並びです。
@@ -210,37 +278,20 @@ const fields = {
       ['指定なし', ''],
     ],
   ],
-  place: [
-    '場所',
+  place: ['場所', 'setting', placeGroups.flatMap(([, options]) => options)],
+  grade: [
+    'グレード',
     'setting',
     [
       ['指定なし', ''],
-      ['映画館', 'cinema'],
-      ['駅', 'railway station'],
-      ['商店街', 'shopping street'],
-      ['港', 'harbor'],
-      ['高架下の市場', 'market beneath an elevated road'],
-      ['ホテル', 'hotel'],
-      ['団地', 'housing estate'],
-      ['工場', 'factory'],
-      ['温室', 'glasshouse'],
-      ['地下通路', 'underground passage'],
-      ['海岸', 'coastal landscape'],
-      ['山岳', 'mountain landscape'],
-      ['広場', 'public square'],
-      ['図書館', 'library'],
-      ['スタジオ', 'studio'],
-      ['田園風景', 'rural landscape of cultivated fields and farm lanes'],
-      ['都会', 'urban cityscape with dense buildings and busy streets'],
-      ['田舎', 'rural settlement with scattered homes and small roads'],
-      ['交差点', 'street intersection with several converging roads'],
-      ['学校', 'school grounds and buildings'],
-      ['車内（車）', 'view from inside a car, with seats and windows'],
-      ['車内（電車）', 'interior of a train carriage, with seats and windows'],
-      ['車内（バス）', 'interior of a bus, with rows of seats and windows'],
-      ['ライブ会場', 'live music venue with a stage and audience area'],
+      ['高級', '1'],
+      ['標準', '2'],
+      ['質素', '3'],
     ],
   ],
+  // 「見せる範囲」と「具体的な場所」の中身は、選んだ場所に合わせて landscape-place-data.js から入れ替わります。
+  view: ['見せる範囲', 'setting', [['指定なし', '']]],
+  area: ['具体的な場所', 'setting', [['指定なし', '']]],
   condition: [
     '空間の状態',
     'setting',
@@ -529,6 +580,8 @@ const fields = {
       ['横長 16:9', '16:9'],
       ['縦長 9:16', '9:16'],
       ['正方形 1:1', '1:1'],
+      ['横長 4:3', '4:3'],
+      ['縦長 3:4', '3:4'],
     ],
   ],
   resolution: [

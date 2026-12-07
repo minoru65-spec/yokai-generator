@@ -5,11 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="時代、地域、画風、レンズを組み合わせて Midjourney と ChatGPT の背景プロンプトを作る。"
+      content="時代、場所、小物、画風を組み合わせて Midjourney と ChatGPT の風景・建物・静物プロンプトを作る。"
     />
     <title>空間ロケハン | 背景プロンプトジェネレーター</title>
     <link rel="stylesheet" href="../css/landscape.css" />
     <script src="../js/landscape-data.js" defer></script>
+    <script src="../js/landscape-place-data.js" defer></script>
+    <script src="../js/landscape-prop-data.js" defer></script>
     <script src="../js/landscape-app.js" defer></script>
   </head>
   <body>
@@ -17,25 +19,67 @@
       <header>
         <p class="eyebrow">BACKGROUND PROMPT GENERATOR</p>
         <h1>空間ロケハン</h1>
-        <p>時代、場所、色、視点から、ひとつの背景を組み立てる。</p>
+        <p>時代、場所、小物、光から、ひとつの風景や静物を組み立てる。</p>
       </header>
       <div class="layout">
         <section aria-label="背景の設定">
           <div class="panel">
-            <h2>背景ガチャ</h2>
-            <div class="actions">
-              <button type="button" class="primary" id="roll">おまかせ</button>
-              <button type="button" id="mix">異世界ミックス</button>
-              <div class="quick">
-                <label for="target">振り直す項目</label
-                ><select id="target"></select>
-              </div>
-              <button type="button" id="reroll">振り直す</button>
+            <div class="switch modes" role="group" aria-label="作るもの">
+              <button type="button" data-mode="scene" aria-pressed="true">風景・建物</button>
+              <button type="button" data-mode="still" aria-pressed="false">静物</button>
             </div>
-            <p class="muted">各項目の「鍵」で設定を固定できます。比率と目標サイズは常に維持します。</p>
+            <h2>まるっと生成</h2>
+            <div class="actions">
+              <button type="button" class="primary" id="whole">まるっと生成</button>
+              <div class="quick">
+                <label for="scope">任せる範囲</label
+                ><select id="scope">
+                  <option value="all">すべて</option>
+                  <option value="scene">風景だけ</option>
+                  <option value="building">建造物だけ</option>
+                  <option value="still">静物だけ</option>
+                  <option value="props">味付けだけ</option>
+                </select>
+              </div>
+            </div>
+            <p class="muted">
+              相性のよい組み合わせで全項目を決めます。決めておきたい項目は「鍵」で固定してください。比率と目標サイズは常に維持します。
+            </p>
             <div id="roll-feedback" role="status"></div>
+            <button type="button" class="to-result" id="to-result">結果を見る ↓</button>
+            <details>
+              <summary>意外な組み合わせを試す</summary>
+              <div class="actions">
+                <button type="button" id="roll">ランダム</button>
+                <button type="button" id="mix" data-scene-only>異世界ミックス</button>
+                <div class="quick" data-scene-only>
+                  <label for="target">振り直す項目</label
+                  ><select id="target"></select>
+                </div>
+                <button type="button" id="reroll" data-scene-only>振り直す</button>
+              </div>
+            </details>
           </div>
-          <div class="panel">
+          <div class="panel" data-still-only hidden>
+            <h2>モチーフ</h2>
+            <div class="actions">
+              <button type="button" id="simple">シンプル（1点だけ）</button>
+            </div>
+            <div class="grid" id="still-motifs"></div>
+            <div class="free">
+              <label for="still-free">主役を自由に入力（入力すると、上の主役より優先）</label>
+              <input type="text" id="still-free" maxlength="80" placeholder="例：青い陶器の鳥 / blue ceramic bird" />
+            </div>
+            <h3 class="gap">デッサン用プリセット</h3>
+            <div id="drawing"></div>
+          </div>
+          <div class="panel" data-still-only hidden>
+            <h2>置き方</h2>
+            <div class="grid" id="still-setting"></div>
+            <h3 class="gap">撮り方と光</h3>
+            <div class="grid" id="still-camera"></div>
+          </div>
+          <div class="panel" data-scene-only>
             <h2>舞台</h2>
             <div class="grid" id="setting"></div>
             <div class="themes">
@@ -53,6 +97,16 @@
               </div>
             </div>
           </div>
+          <div class="panel" data-scene-only>
+            <h2>味付け</h2>
+            <p class="muted">場所・年代・季節などに合う候補が出ます。全部で3つまでが目安です。</p>
+            <div id="props"></div>
+            <label class="inline"><input type="checkbox" id="all-props" />合わない候補もすべて表示</label>
+            <div class="free">
+              <label for="prop-free">自由に追加</label>
+              <input type="text" id="prop-free" maxlength="80" placeholder="例：赤い糸電話 / red tin-can telephone" />
+            </div>
+          </div>
           <div class="panel">
             <h2>画風とカラー</h2>
             <h3>画風</h3>
@@ -67,7 +121,7 @@
               <button type="button" data-palette="ビビッドな特色風" data-contrast="2">蛍光ピンク × 濃紺</button>
             </div>
           </div>
-          <div class="panel">
+          <div class="panel" data-scene-only>
             <h2>カメラと光</h2>
             <div class="grid" id="camera"></div>
           </div>
@@ -76,8 +130,8 @@
             <div class="grid" id="layout"></div>
           </div>
         </section>
-        <section class="panel result" aria-label="構図とプロンプト">
-          <h2>ロケーション</h2>
+        <section class="panel result" id="result" aria-label="構図とプロンプト">
+          <h2 id="result-title">ロケーション</h2>
           <p class="scene" id="scene"></p>
           <p class="muted" id="summary"></p>
           <p class="caption spec">構図ガイド</p>
@@ -90,10 +144,27 @@
             <button type="button" data-model="mid" aria-pressed="true">Midjourney</button>
             <button type="button" data-model="gpt" aria-pressed="false">ChatGPT</button>
           </div>
+          <div class="options">
+            <label class="inline"><input type="checkbox" id="short" />AIにまるっと（短いプロンプト）</label>
+            <label class="inline" id="series-label" hidden
+              ><input type="checkbox" id="series" />建物一式（外観・エントランス・内観）</label
+            >
+          </div>
+          <div class="switch" id="variants" role="group" aria-label="表示するプロンプト" hidden></div>
+          <p class="muted spec" id="variant-note" hidden></p>
           <textarea id="prompt" aria-label="生成したプロンプト" readonly></textarea>
           <div class="copyline">
-            <button type="button" class="primary" id="copy">プロンプトをコピー</button
+            <button type="button" class="primary" id="copy">プロンプトをコピー</button>
+            <button type="button" id="copy-all" hidden>まとめてコピー</button
             ><span id="feedback" role="status"></span>
+          </div>
+          <div id="assignment-box" hidden>
+            <h3 class="gap">課題文</h3>
+            <p id="assignment"></p>
+            <button type="button" id="copy-assignment">課題文をコピー</button>
+            <p class="muted spec">
+              生成画像は、楕円・屈折・影の向きが不正確なことがあります。見本にする前に確認してください。
+            </p>
           </div>
           <p class="muted spec">
             4K・8Kは仕上げ時の目標です。画像の生成やアップスケールは各サービスで行います。
