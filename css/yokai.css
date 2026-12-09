@@ -151,8 +151,12 @@ button.primary {
 }
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 10px;
+}
+.tabs button {
+  white-space: nowrap;
 }
 .tabs button[aria-selected='true'] {
   border-color: var(--accent);

@@ -9,7 +9,7 @@ GitHub Pages で公開しています: https://minoru65-spec.github.io/yokai-gen
 
 | ページ | URL | 内容 |
 | --- | --- | --- |
-| 妖怪創造 GENERATOR | `/` (`index.html`) | 素材を組み合わせ、ChatGPT 用の指示文と Midjourney 用の簡易プロンプトを作る |
+| 妖怪創造 GENERATOR | `/` (`index.html`) | 素材を組み合わせ、ChatGPT 用の指示文と Midjourney 用（パラメーター付き）・Higgsfield 用の簡易プロンプトを作る |
 | 空間ロケハン | `/landscape/` (`landscape/index.html`) | 時代・場所・小物・画風などから、風景・建物・静物（デッサン用を含む）のプロンプトを作る |
 
 ## ファイル構成

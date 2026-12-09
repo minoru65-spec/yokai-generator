@@ -86,6 +86,24 @@ function validNumber(key, value) {
   );
 }
 
+// 生成指示のタブ。キーは index.html の #chatTab / #mjTab / #hfTab の前半と一致させる。
+const modes = {
+  chat: {
+    name: 'ChatGPT',
+    url: 'https://chatgpt.com/',
+    note: 'ChatGPTで妖怪の名称・設定・英語プロンプトを生成するための指示文です。パラメーターは付けません。',
+  },
+  mj: {
+    name: 'Midjourney',
+    url: 'https://www.midjourney.com/',
+    note: '選択項目を定型英語に組み立てた簡易プロンプトです。Midjourney設定のパラメーターを末尾に付けます。',
+  },
+  hf: {
+    name: 'Higgsfield',
+    url: 'https://higgsfield.ai/image',
+    note: '選択項目を定型英語に組み立てたプロンプトです。パラメーターは付けないので、縦横比などはHiggsfieldの画面で選んでください。',
+  },
+};
 let mode = 'chat',
   favoritesOnly = false,
   history = [];
@@ -296,9 +314,12 @@ function prompts(s) {
   ]
     .filter(Boolean)
     .join(', ');
+  // Midjourney簡易版とHiggsfield用で共通の英語本文。パラメーターはMidjourney簡易版にだけ付ける。
+  const base = `An original Japanese yokai, ${values[0].en || 'an unknown entity'}${values[1].en ? ' fused with the visual embodiment of ' + values[1].en : ''}${animalNames.length ? ', with anatomy inspired by ' + animalNames.join(' and ') : ''}${scale ? ', ' + scale : ''}${values[2].en ? ', ' + values[2].en : ''}${values[3].en ? ', formed from ' + values[3].en : ''}${values[4].en ? ', anatomy visibly adapted for ' + values[4].en : ''}${!background && values[5].en ? ', encountered in a ' + values[5].en : ''}${values[6].en ? ', ' + values[6].en : ''}, coherent unfamiliar anatomy, distinctive silhouette, ${visualDetails}${s.extra ? ', ' + s.extra : ''}`;
   return {
-    chat: `以下のイメージワードを融合させ、${design}創造してください。既存の妖怪や怪獣の安易な模倣は避け、単なるパーツの寄せ集めではなく、形態・素材・能力・生態が必然性を持って結び付く設計にしてください。\n\n${entries.join('\n')}\n${s.bodySize ? '体の大きさ：' + s.bodySize + '\n' : ''}構図：${sheet ? 'キャラクターシート' : background && shotIndex === 0 ? '全身像' : s.shot}\n${imageNotes.length ? imageNotes.join('\n') + '\n' : ''}${s.extra ? '追加指示：' + s.extra + '\n' : ''}\n【出力形式】\n1. 妖怪の名称（読み方・由来）\n2. 身体構造・体格・特徴的シルエット\n3. 材質・表面のディテール・色彩\n4. 生態・行動・能力の仕組み・弱点\n5. 出現環境・伝承・目撃時の状況\n6. Midjourney用英語プロンプト（1段落、${imageDetails}、構図を明記。画像内の文字は不要）\n7. 英語プロンプトの日本語訳\n${parameterText ? '8. 推奨パラメーターと調整の理由\n\nパラメーターの初期候補：' + parameterText + '。使用モデルに適合する場合のみ採用し、必要なら変更してください。' : '英語プロンプトにはMidjourneyのパラメーターを付けないでください。'}`,
-    mj: `An original Japanese yokai, ${values[0].en || 'an unknown entity'}${values[1].en ? ' fused with the visual embodiment of ' + values[1].en : ''}${animalNames.length ? ', with anatomy inspired by ' + animalNames.join(' and ') : ''}${scale ? ', ' + scale : ''}${values[2].en ? ', ' + values[2].en : ''}${values[3].en ? ', formed from ' + values[3].en : ''}${values[4].en ? ', anatomy visibly adapted for ' + values[4].en : ''}${!background && values[5].en ? ', encountered in a ' + values[5].en : ''}${values[6].en ? ', ' + values[6].en : ''}, coherent unfamiliar anatomy, distinctive silhouette, ${visualDetails}${s.extra ? ', ' + s.extra : ''}${parameterText ? ' ' + parameterText : ''}`,
+    chat: `以下のイメージワードを融合させ、${design}創造してください。既存の妖怪や怪獣の安易な模倣は避け、単なるパーツの寄せ集めではなく、形態・素材・能力・生態が必然性を持って結び付く設計にしてください。\n\n${entries.join('\n')}\n${s.bodySize ? '体の大きさ：' + s.bodySize + '\n' : ''}構図：${sheet ? 'キャラクターシート' : background && shotIndex === 0 ? '全身像' : s.shot}\n${imageNotes.length ? imageNotes.join('\n') + '\n' : ''}${s.extra ? '追加指示：' + s.extra + '\n' : ''}\n【出力形式】\n1. 妖怪の名称（読み方・由来）\n2. 身体構造・体格・特徴的シルエット\n3. 材質・表面のディテール・色彩\n4. 生態・行動・能力の仕組み・弱点\n5. 出現環境・伝承・目撃時の状況\n6. 画像生成AI用英語プロンプト（1段落、${imageDetails}、構図を明記。画像内の文字は不要）\n7. 英語プロンプトの日本語訳\n\n英語プロンプトには --ar などのパラメーターを付けないでください。`,
+    hf: base,
+    mj: base + (parameterText ? ' ' + parameterText : ''),
   };
 }
 function showPromptWarnings(s) {
@@ -308,7 +329,7 @@ function showPromptWarnings(s) {
   const place = s.values[5];
   if (isolated && (place.custom || place.selected))
     messages.push('背景指定を優先します。出現場所は画像に描きません。');
-  if (sheet && s.useMidjourney && s.tile)
+  if (mode === 'mj' && sheet && s.useMidjourney && s.tile)
     messages.push('キャラクターシートを優先するため、Tileを省略します。');
   const freeText = [s.extra, ...s.values.map((value) => value.custom)];
   if (
@@ -336,14 +357,12 @@ function render() {
   showPromptWarnings(state);
   const p = prompts(state);
   $('output').value = p[mode];
-  $('chatTab').setAttribute('aria-selected', String(mode === 'chat'));
-  $('mjTab').setAttribute('aria-selected', String(mode === 'mj'));
-  $('modeNote').textContent =
-    mode === 'chat'
-      ? 'ChatGPTで妖怪の名称・設定・英語プロンプトを生成するための指示文です。'
-      : '選択項目を定型英語に組み立てた簡易プロンプトです。';
-  $('openChat').href = mode === 'chat' ? 'https://chatgpt.com/' : 'https://www.midjourney.com/';
-  $('openChat').textContent = mode === 'chat' ? 'ChatGPTを開く ↗' : 'Midjourneyを開く ↗';
+  const info = modes[mode];
+  for (const key of Object.keys(modes))
+    $(key + 'Tab').setAttribute('aria-selected', String(mode === key));
+  $('modeNote').textContent = info.note;
+  $('openChat').href = info.url;
+  $('openChat').textContent = info.name + 'を開く ↗';
 }
 function notice(msg) {
   $('notice').textContent = msg;
@@ -503,14 +522,12 @@ for (const key of [...valueFields, ...toggleFields]) {
     render();
   });
 }
-$('chatTab').onclick = () => {
-  mode = 'chat';
-  render();
-};
-$('mjTab').onclick = () => {
-  mode = 'mj';
-  render();
-};
+for (const key of Object.keys(modes)) {
+  $(key + 'Tab').onclick = () => {
+    mode = key;
+    render();
+  };
+}
 $('copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText($('output').value);
