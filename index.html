@@ -177,10 +177,11 @@
           <h2>02 / 生成指示</h2>
           <div class="tabs">
             <button id="chatTab" aria-selected="true">ChatGPT用</button
-            ><button id="mjTab" aria-selected="false">Midjourney簡易版</button>
+            ><button id="mjTab" aria-selected="false">Midjourney簡易版</button
+            ><button id="hfTab" aria-selected="false">Higgsfield用</button>
           </div>
           <p class="muted" id="modeNote">
-            ChatGPTで妖怪の名称・設定・英語プロンプトを生成するための指示文です。
+            ChatGPTで妖怪の名称・設定・英語プロンプトを生成するための指示文です。パラメーターは付けません。
           </p>
           <p class="notice" id="promptWarnings" role="status" hidden></p>
           <textarea class="output" id="output" readonly aria-label="生成されたプロンプト"></textarea>
@@ -197,7 +198,7 @@
           </div>
           <div class="notice" id="notice" role="status"></div>
           <small
-            >AI・APIへの自動送信は行いません。コピーして各サービスへ貼り付けてください。簡易版は定型英語の組み合わせで、自由入力・追加指示は原文のままです。</small
+            >AI・APIへの自動送信は行いません。コピーして各サービスへ貼り付けてください。Midjourney簡易版とHiggsfield用は定型英語の組み合わせで、自由入力・追加指示は原文のままです。Midjourney設定のパラメーターはMidjourney簡易版にだけ付きます。</small
           >
         </section>
       </div>

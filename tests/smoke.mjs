@@ -75,11 +75,21 @@ console.log('妖怪ジェネレーター (index.html)');
   const output = () => page.inputValue('#output');
   const first = await output();
   check(
-    !first.includes('基本属性A：') && first.includes('--v 6.1'),
-    '初期状態のChatGPT用プロンプト（素材はすべて「指定なし」）',
+    !first.includes('基本属性A：') && !first.includes('--v'),
+    '初期状態のChatGPT用プロンプト（素材はすべて「指定なし」、パラメーターなし）',
   );
+  await page.click('#hfTab');
+  const hf = await output();
+  check(
+    hf.startsWith('An original Japanese yokai') && !hf.includes('--'),
+    'Higgsfield用プロンプト（パラメーターなし）',
+  );
+  check((await page.getAttribute('#openChat', 'href')).includes('higgsfield.ai'), 'Higgsfieldを開くリンク');
   await page.click('#mjTab');
-  check((await output()).startsWith('An original Japanese yokai'), 'Midjourney簡易版プロンプト');
+  check(
+    (await output()).startsWith('An original Japanese yokai') && (await output()).includes('--v 6.1'),
+    'Midjourney簡易版プロンプト（パラメーター付き）',
+  );
   let changed = false;
   for (let i = 0; i < 5 && !changed; i++) {
     await page.click('#random');
