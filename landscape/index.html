@@ -113,6 +113,21 @@
             <p class="muted">場所・年代・季節などに合う候補が出ます。全部で3つまでが目安です。</p>
             <div id="props"></div>
             <label class="inline"><input type="checkbox" id="all-props" />合わない候補もすべて表示</label>
+            <div class="damage" id="damage">
+              <div class="caption" id="damage-label">ごみ・汚れ・ダメージ</div>
+              <div class="damage-row">
+                <select id="damage-mode" aria-labelledby="damage-label">
+                  <option value="none">なし</option>
+                  <option value="auto">おまかせ</option>
+                  <option value="self">自分で選ぶ</option>
+                </select>
+                <button type="button" id="damage-reroll">別の組み合わせ</button>
+                <button type="button" data-lock="damage" aria-label="ごみ・汚れ・ダメージを固定" aria-pressed="false">鍵</button>
+              </div>
+              <div class="grid" id="damage-levels"></div>
+              <p class="muted" id="damage-note"></p>
+              <div id="damage-items" hidden></div>
+            </div>
             <div class="free">
               <label for="prop-free">自由に追加</label>
               <input type="text" id="prop-free" maxlength="80" placeholder="例：赤い糸電話 / red tin-can telephone" />

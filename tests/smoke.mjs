@@ -286,28 +286,34 @@ console.log('空間ロケハン (landscape/index.html)');
   check(extra.frame, '画面比率は独立した項目にある');
   check(extra.noTilt, 'カメラの角度はカメラアングルにまとめた');
 
-  // ごみ・汚れ
+  // ごみ・汚れ・ダメージ
   const dirt = await page.evaluate(() => {
     setValue('place', '喫茶店');
+    update();
+    setValue('view', '内観');
+    update();
     setConditions(['廃墟']);
+    $('damage-mode').value = 'auto';
     update();
-    const row = propRows['ごみ・汚れ'];
-    row.modeInput.value = 'self';
-    row.modeInput.dispatchEvent(new Event('change'));
-    row.item = propByName.get('紙屑');
-    row.extra.spread.selectedIndex = 2;
+    const inside = damagePicked.every(([, , rule]) => !words(rule).includes('out'));
+    const strong = $('prompt').value.includes('heavy, pronounced') && $('prompt').value.includes('throughout the entire scene');
+    $('damage-mode').value = 'self';
+    $('damage-mode').dispatchEvent(new Event('change'));
+    for (const input of damageChecks.values()) input.checked = false;
+    damageChecks.get('蜘蛛の巣').checked = true;
+    $('damage-strength').selectedIndex = 1;
     update();
-    const shown = $('prompt').value.includes('crumpled paper scraps scattered here and there');
-    setConditions(['整った空間']);
-    update();
-    const tidy = suitable('ごみ・汚れ').length === 0;
-    row.modeInput.value = 'none';
+    const chosenOne = $('prompt').value.includes('cobwebs in the corners') && $('prompt').value.includes('faint, subtle');
+    $('damage-mode').value = 'none';
     setConditions([]);
+    setValue('view', '指定なし');
     update();
-    return { shown, tidy };
+    return { inside, strong, chosenOne, off: !$('prompt').value.includes('signs of litter') };
   });
-  check(dirt.shown, '味付けに「ごみ・汚れ」を入れられる');
-  check(dirt.tidy, '整った空間ではごみ・汚れを候補に出さない');
+  check(dirt.inside, 'おまかせのごみ・汚れは内観では屋内の候補だけ');
+  check(dirt.strong, '廃墟ではおまかせで強く全体に');
+  check(dirt.chosenOne, 'ごみ・汚れを自分で選び、強さを変えられる');
+  check(dirt.off, 'なしにするとごみ・汚れは入らない');
 
   // 静物とデッサン
   await page.click('[data-mode="still"]');
