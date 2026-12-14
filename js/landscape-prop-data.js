@@ -609,3 +609,54 @@ const stillFields = {
     ],
   ],
 };
+
+// ---- ごみ・汚れ・ダメージ ----
+// [日本語名, 英語, 条件]。条件は上と同じ記号で、out 屋外 / in 屋内（書かなければどちらでも）。
+// 「おまかせ」では、場所の屋内・屋外、年代、空間の状態に合わせて2〜4個を選びます。
+const damages = [
+  ['紙屑', 'crumpled paper scraps on the ground', 'out'],
+  ['雑草', 'weeds sprouting from cracks', 'out'],
+  ['細かい石', 'loose gravel and small stones', 'out'],
+  ['道路のくぼみ', 'potholes and ruts in the road surface', 'out'],
+  ['木屑', 'wood chips and sawdust', ''],
+  ['吸い殻', 'discarded cigarette butts', 'e3- out'],
+  ['錆びた空き缶', 'rusty discarded cans', 'e4- out'],
+  ['ガムの跡', 'flattened chewing gum spots on the pavement', 'e5- out'],
+  ['金属疲労', 'metal fatigue with cracked welds and bent, corroded fittings', 'e2-'],
+  ['朽ちた木材', 'rotting weathered timber', ''],
+  ['泥はね', 'mud splatter on lower surfaces', 'out'],
+  ['錆の筋', 'rust streaks running down the walls', 'e2-'],
+  ['剥がれた塗装', 'peeling, flaking paint', ''],
+  ['床や棚のほこり', 'dust settled on floors and shelves', 'in'],
+  ['舞っているほこり', 'dust particles floating in the air, visible in the light', 'in'],
+  ['隅にこびりついたほこり', 'grime and dust caked into the corners of the room', 'in'],
+  ['蜘蛛の巣', 'cobwebs in the corners', ''],
+  ['色褪せた壁', 'faded, sun-bleached walls', 'in'],
+  ['破れた壁', 'torn and broken wall surfaces', 'in'],
+  ['擦れたコンクリート', 'scuffed, worn concrete', 'e3-'],
+  ['床の染み', 'stains on the floor', 'in'],
+  ['カビ', 'mold patches on the walls', 'in'],
+  ['剥がれた壁紙', 'peeling wallpaper', 'e2- in'],
+];
+
+// 強さと割合 [日本語名, 英語]。先頭の「おまかせ」は空間の状態から決めます。
+const damageLevels = {
+  strength: [
+    '強さ',
+    [
+      ['おまかせ', ''],
+      ['弱い', 'faint, subtle'],
+      ['中くらい', 'moderate'],
+      ['強い', 'heavy, pronounced'],
+    ],
+  ],
+  ratio: [
+    '割合',
+    [
+      ['おまかせ', ''],
+      ['一部だけ', 'in just a few spots'],
+      ['ところどころ', 'scattered across about half of the scene'],
+      ['全体に', 'throughout the entire scene'],
+    ],
+  ],
+};

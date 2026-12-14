@@ -361,6 +361,118 @@ function refreshProps() {
   }
 }
 
+// ---- ごみ・汚れ・ダメージ ----
+const damageInputs = {};
+for (const [key, [title, options]] of Object.entries(damageLevels)) {
+  const cell = document.createElement('div');
+  const label = document.createElement('label');
+  const input = document.createElement('select');
+  input.id = label.htmlFor = 'damage-' + key;
+  label.textContent = title;
+  for (const [name] of options) input.add(new Option(name));
+  input.addEventListener('change', render);
+  cell.append(label, input);
+  $('damage-levels').append(cell);
+  damageInputs[key] = input;
+}
+const damageChecks = new Map();
+for (const [title, place] of [['屋外', 'out'], ['屋内', 'in'], ['屋外・屋内どちらでも', '']]) {
+  const caption = document.createElement('div');
+  const group = document.createElement('div');
+  caption.className = 'caption';
+  caption.textContent = title;
+  group.className = 'checks';
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', 'ごみ・汚れ・ダメージ ' + title);
+  for (const [name, , rule] of damages) {
+    const side = words(rule).find((word) => word === 'in' || word === 'out') || '';
+    if (side !== place) continue;
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.addEventListener('change', update);
+    label.append(input, name);
+    group.append(label);
+    damageChecks.set(name, input);
+  }
+  $('damage-items').append(caption, group);
+}
+let damagePicked = [];
+let damageKey = '';
+
+// おまかせの強さと割合。空間の状態から決めます。
+function autoDamageLevels() {
+  const names = conditionNames();
+  if (names.some((name) => ['廃墟', '炎上'].includes(name))) return ['強い', '全体に'];
+  if (names.some((name) => ['老朽化', '水没', '植物に覆われた'].includes(name))) return ['中くらい', 'ところどころ'];
+  if (names.includes('整った空間')) return ['弱い', '一部だけ'];
+  return ['弱い', 'ところどころ'];
+}
+
+function damageLevel(key) {
+  const options = damageLevels[key][1];
+  const index = damageInputs[key].selectedIndex;
+  if (index > 0) return options[index];
+  const name = autoDamageLevels()[key === 'strength' ? 0 : 1];
+  return options.find((option) => option[0] === name);
+}
+
+function refreshDamage(force) {
+  const mode = $('damage-mode').value;
+  const context = propContext();
+  // 商店街などの屋外中心の場所で範囲を決めていないときは、屋外の候補から選びます。
+  if (context.inside === null && buildings[chosen('place')[0]]?.outer && !chosen('view')[1]) context.inside = false;
+  const candidates = damages.filter(([, , rule]) => fits(rule, context));
+  const key = [context.inside, context.era, chosen('place')[0], chosen('view')[0], chosen('area')[0]].join('|');
+  if (mode === 'auto') {
+    const stale = key !== damageKey || !damagePicked.length || damagePicked.some((item) => !candidates.includes(item));
+    if (force || (stale && !(locked.has('damage') && damagePicked.length))) {
+      const pool = [...candidates].sort(() => Math.random() - 0.5);
+      damagePicked = pool.slice(0, 2 + Math.floor(Math.random() * 3));
+    }
+  } else if (mode === 'self') {
+    damagePicked = damages.filter(([name]) => damageChecks.get(name).checked);
+  } else damagePicked = [];
+  damageKey = key;
+  $('damage-items').hidden = mode !== 'self';
+  $('damage-levels').hidden = mode === 'none';
+  $('damage-reroll').hidden = mode !== 'auto';
+  const [strength, ratio] = [damageLevel('strength'), damageLevel('ratio')];
+  $('damage-note').textContent =
+    mode === 'none'
+      ? '場面に合うごみ・汚れ・傷みを、強さと割合を決めて加えられます。'
+      : damagePicked.length
+        ? (mode === 'auto' ? '場面に合わせて選びました：' : '選択中：') +
+          damagePicked.map(([name]) => name).join('、') +
+          '（強さ：' + strength[0] + '、割合：' + ratio[0] + '）'
+        : '下の候補から選んでください。';
+}
+
+function chooseDamage() {
+  if (locked.has('damage')) return;
+  const worn = conditionNames().some((name) => ['廃墟', '老朽化', '植物に覆われた', '水没', '炎上'].includes(name));
+  $('damage-mode').value = worn || chance(0.15) ? 'auto' : 'none';
+  for (const input of Object.values(damageInputs)) input.selectedIndex = 0;
+  damagePicked = [];
+}
+
+// inside が true / false のときは、屋内・屋外に合わない物を外します（建物一式の連作用）。
+function describeDamage(inside) {
+  const items = damagePicked.filter(
+    ([, , rule]) => inside === undefined || fits(words(rule).filter((word) => ['in', 'out'].includes(word)).join(' '), { inside }),
+  );
+  if (!items.length) return null;
+  const strength = damageLevel('strength');
+  const ratio = damageLevel('ratio');
+  return {
+    en: 'signs of litter, grime and wear, ' + strength[1] + ', ' + ratio[1] + ': ' + items.map(([, en]) => en).join(', '),
+    ja:
+      'ごみ・汚れ・ダメージとして' +
+      items.map(([name]) => name).join('、') +
+      'を加える（強さは' + strength[0] + '、割合は' + ratio[0] + '）',
+  };
+}
+
 function withArticle(noun) {
   if (/^(hour|[aio]|e(?!u)|u(?!ni|s))/i.test(noun)) return 'an ' + noun;
   return 'a ' + noun;
@@ -577,8 +689,11 @@ function buildScene(viewName, area, series) {
   const short = $('short').checked;
   const inside = series ? insideOf(place[0], view, area) : undefined;
   const flavors = describeProps(space[0], inside, notices, short);
-  const flavorEn = flavors.map((item) => item.en);
-  const flavorJa = flavors.length ? flavors.map((item) => item.ja).join('、') + 'を場面になじませて配置する' : '';
+  const damage = describeDamage(series ? insideOf(place[0], view, area) : undefined);
+  const flavorEn = [...flavors.map((item) => item.en), damage?.en];
+  const flavorJa = [flavors.length && flavors.map((item) => item.ja).join('、') + 'を場面になじませて配置する', damage?.ja]
+    .filter(Boolean)
+    .join('。');
   const summary =
     [
       season[2],
@@ -878,6 +993,7 @@ function render() {
 function update() {
   refreshPlace();
   refreshProps();
+  refreshDamage();
   render();
 }
 
@@ -981,6 +1097,7 @@ function chooseProps() {
     state.modeInput.value = 'auto';
     state.item = pick(suitable(category));
   }
+  chooseDamage();
 }
 
 function wholeScene(scope) {
@@ -1200,6 +1317,16 @@ for (const button of document.querySelectorAll('[data-mode]')) {
 }
 for (const id of ['short', 'series']) $(id).addEventListener('change', render);
 $('all-props').addEventListener('change', update);
+$('damage-mode').addEventListener('change', () => {
+  if ($('damage-mode').value === 'self') {
+    for (const [name, input] of damageChecks) input.checked = damagePicked.some(([picked]) => picked === name);
+  }
+  update();
+});
+$('damage-reroll').addEventListener('click', () => {
+  refreshDamage(true);
+  render();
+});
 $('prop-free').addEventListener('input', render);
 $('still-free').addEventListener('input', () => {
   render();

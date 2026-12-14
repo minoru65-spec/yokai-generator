@@ -448,3 +448,29 @@ details.fold > summary:hover h2 {
 .grid .wide {
   grid-column: 1 / -1;
 }
+
+/* ごみ・汚れ・ダメージ */
+.damage {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.damage-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.damage-row button {
+  padding: 5px 9px;
+  font-size: 0.85rem;
+}
+.damage-row button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+#damage-note {
+  margin-top: 8px;
+}
+#damage-items .checks {
+  margin: 4px 0 10px;
+}
