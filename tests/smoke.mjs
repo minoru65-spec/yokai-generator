@@ -243,15 +243,47 @@ console.log('空間ロケハン (landscape/index.html)');
     return true;
   });
   check(kept, '鍵で固定した場所・グレードを守る');
+  const defaults = await page.evaluate(() => {
+    return Object.entries(fields)
+      .filter(([, [, , options]]) => options.some((o) => o[0] === '指定なし'))
+      .filter(([key]) => !['view', 'area'].includes(key))
+      .map(([key, [title, , options]]) => [title, options[0][0]]);
+  });
+  const notDefault = defaults.filter(([, name]) => name !== '指定なし').map(([title]) => title);
+  check(notDefault.length === 0, '「指定なし」がある項目は指定なしが初期値 ' + notDefault.join(' / '));
   await page.check('#series');
   check((await page.locator('#variants button').count()) === 3, '建物一式で3枚分のプロンプトが出る');
   await page.uncheck('#series');
+
+  // 角度と廃墟
+  const extra = await page.evaluate(() => {
+    setValue('place', '指定なし');
+    update();
+    setValue('angle', '２階・屋上から');
+    setValue('tilt', '見下ろす（俯角30°）');
+    render();
+    const tilt = $('prompt').value.includes('30 degrees downward');
+    setValue('angle', '真上から俯瞰');
+    render();
+    const skipped = !$('prompt').value.includes('30 degrees downward');
+    setValue('place', '廃墟');
+    setValue('condition', '指定なし');
+    update();
+    const ruins = $('prompt').value.includes('abandoned ruins');
+    return { tilt, skipped, ruins, frame: document.querySelector('#frame #ratio') !== null };
+  });
+  check(extra.tilt, 'カメラの角度がプロンプトに入る');
+  check(extra.skipped, '真上から俯瞰では角度の指定を省く');
+  check(extra.ruins, '場所に廃墟を選べる');
+  check(extra.frame, '画面比率は独立した項目にある');
 
   // 静物とデッサン
   await page.click('[data-mode="still"]');
   await page.click('summary:has-text("モチーフ")');
   await page.click('#simple');
   check((await prompt()).includes('a single isolated subject'), 'シンプルな静物のプロンプト');
+  await page.click('#in-scene');
+  check((await prompt()).includes('environmental still life') && (await prompt()).includes('lived-in room'), '空間アイテムの静物');
   await page.click('#drawing button:text-is("上級")');
   check((await prompt()).includes('kettle') && (await prompt()).includes('--ar 4:3'), 'デッサン用プリセット');
   check((await page.textContent('#assignment')).includes('5時間'), '課題文が出る');

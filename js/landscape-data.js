@@ -225,6 +225,12 @@ const placeGroups = [
     ],
   ],
   [
+    '廃墟',
+    [
+      ['廃墟', 'abandoned ruins with peeling paint, crumbling walls and eroded surfaces'],
+    ],
+  ],
+  [
     '車内',
     [
       ['車内（車）', 'view from inside a car, with seats and windows'],
@@ -239,7 +245,7 @@ const optionGroups = { place: placeGroups, style: styleGroups, palette: paletteG
 
 // 各項目は [画面の見出し, 表示するパネル, 選択肢の一覧] です。
 // 選択肢の先頭が初期値です。各選択肢は [日本語の表示名, 英語プロンプト, 日本語の説明, ...補足] の並びです。
-// パネルは landscape/index.html の id（setting / finish / color / camera / layout）と対応します。
+// パネルは landscape/index.html の id（frame / setting / finish / color / camera / layout）と対応します。
 const fields = {
   era: [
     '年代',
@@ -262,6 +268,7 @@ const fields = {
     'エリア',
     'setting',
     [
+      ['指定なし', ''],
       ['ヨーロッパ', 'Europe'],
       ['日本', 'Japan'],
       ['東アジア', 'East Asia'],
@@ -275,7 +282,6 @@ const fields = {
       ['オセアニア', 'Oceania'],
       ['極地', 'polar region'],
       ['架空地域', 'imaginary region'],
-      ['指定なし', ''],
     ],
   ],
   place: ['場所', 'setting', placeGroups.flatMap(([, options]) => options)],
@@ -296,11 +302,7 @@ const fields = {
     '空間の状態',
     'setting',
     [
-      [
-        '廃墟',
-        'abandoned ruins, peeling paint and eroded surfaces',
-        '風化した素材や剥がれた塗装に廃墟の時間の経過が見える',
-      ],
+      ['指定なし', '', ''],
       ['整った空間', 'intact well-kept setting', '素材と輪郭がすっきり見える整った空間'],
       ['無人', 'vacant, signs of recent use', '使われた痕跡が残る無人の空間'],
       ['老朽化', 'weathered and worn, visible traces of repairs', '修繕の跡と表面の傷みが見える'],
@@ -336,6 +338,7 @@ const fields = {
     '時間帯',
     'setting',
     [
+      ['指定なし', '', ''],
       ['夕方', 'late afternoon', '夕方の光が落ちる'],
       ['明け方', 'dawn', '明け方の薄明かりが広がる'],
       ['朝', 'morning', '朝の光が差す'],
@@ -348,13 +351,13 @@ const fields = {
     '天候',
     'setting',
     [
+      ['指定なし', '', ''],
       ['雨上がり', 'after the rain, wet surfaces', '雨上がりの濡れた面に光が反射する'],
       ['晴れ', 'clear skies', '澄んだ空の下に広がる'],
       ['曇り', 'overcast sky', '曇天の均一な光に包まれる'],
       ['霧', 'low drifting mist', '低く漂う霧が奥行きを分ける'],
       ['降雪', 'light snowfall', '細かい雪が舞う'],
       ['雨', 'rain, ripples on exposed surfaces', '雨が当たる場所に波紋が広がる'],
-      ['指定なし', '', ''],
     ],
   ],
   season: [
@@ -504,6 +507,23 @@ const fields = {
       ],
     ],
   ],
+  // カメラの上下の角度。「カメラアングル」（カメラの位置）と組み合わせて使います。
+  tilt: [
+    'カメラの角度',
+    'camera',
+    [
+      ['指定なし', '', ''],
+      ['水平（0°）', 'camera held perfectly level, zero tilt', 'カメラは水平に構え、上下に傾けない'],
+      ['少し見下ろす（俯角15°）', 'camera tilted about 15 degrees downward', 'カメラを15度ほど下に向け、少し見下ろす'],
+      ['見下ろす（俯角30°）', 'camera tilted about 30 degrees downward', 'カメラを30度ほど下に向けて見下ろす'],
+      ['大きく見下ろす（俯角45°）', 'camera tilted about 45 degrees downward', 'カメラを45度ほど下に向け、大きく見下ろす'],
+      ['急角度で見下ろす（俯角60°）', 'steep camera tilt of about 60 degrees downward', 'カメラを60度ほど下に向け、急角度で見下ろす'],
+      ['少し見上げる（仰角15°）', 'camera tilted about 15 degrees upward', 'カメラを15度ほど上に向け、少し見上げる'],
+      ['見上げる（仰角30°）', 'camera tilted about 30 degrees upward', 'カメラを30度ほど上に向けて見上げる'],
+      ['大きく見上げる（仰角45°）', 'camera tilted about 45 degrees upward', 'カメラを45度ほど上に向け、大きく見上げる'],
+      ['傾ける（ダッチアングル）', 'Dutch angle, horizon tilted about 15 degrees', '水平線を15度ほど傾けたダッチアングルにする'],
+    ],
+  ],
   focus: [
     'ピント',
     'camera',
@@ -575,7 +595,7 @@ const fields = {
   ],
   ratio: [
     '画面比率',
-    'layout',
+    'frame',
     [
       ['横長 16:9', '16:9'],
       ['縦長 9:16', '9:16'],
@@ -586,7 +606,7 @@ const fields = {
   ],
   resolution: [
     '目標サイズ',
-    'layout',
+    'frame',
     [
       ['4K', '3840'],
       ['8K', '7680'],

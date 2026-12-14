@@ -113,6 +113,7 @@ for (const [key, title] of Object.entries({
   style: '画風だけ',
   palette: '色だけ',
   angle: '視点だけ',
+  tilt: '角度だけ',
   lens: 'レンズだけ',
   time: '時間帯だけ',
   season: '季節だけ',
@@ -168,7 +169,7 @@ function areasOf(place, view, context) {
 
 function insideOf(place, view, area) {
   if (isVehicle(place)) return true;
-  if (!buildings[place]) return place === NONE ? null : false;
+  if (!buildings[place]) return [NONE, '廃墟'].includes(place) ? null : false;
   if (view === '内観') return has(area[2], 'open') ? null : true;
   if (view === 'エントランス') return has(area[2], 'hall') ? null : false;
   return view === '外観' ? false : null;
@@ -258,17 +259,18 @@ function propContext() {
   };
 }
 
-const deadConditions = ['廃墟', '水没', '炎上'];
+const deadConditions = ['水没', '炎上'];
 function suitable(category) {
   const context = propContext();
   const condition = chosen('condition')[0];
+  const ruins = chosen('place')[0] === '廃墟';
   const tight = has(chosen('area')[2], 'tight');
   const living = category === '動物' || category === '植物';
   return words(placeProps[chosen('place')[0]])
     .map((name) => propByName.get(name))
     .filter((item) => item.category === category && fits(item.rule, context))
     .filter((item) => !(living && context.region === '極地' && !has(item.rule, 'r極地')))
-    .filter((item) => !(deadConditions.includes(condition) && has(item.rule, 'fresh')))
+    .filter((item) => !((ruins || deadConditions.includes(condition)) && has(item.rule, 'fresh')))
     .filter((item) => !(tight && category === '設置物' && !/(^| )a[^a-z]/.test(item.rule)))
     .filter(() => !(condition === '炎上' && living))
     .filter(() => !(condition === '水没' && ['アイテム', '小物・置物'].includes(category)));
@@ -423,11 +425,10 @@ function gradeText(place, view, area, condition, context) {
     );
     if (level === 0 && style && !plainStyleBuildings.includes(place)) list.push(style.slice(1));
   }
-  const ruined = condition === '廃墟';
-  const result = list.map(([ja, en]) => (ruined ? ['かつての' + ja + 'の名残', 'remnants of ' + en] : [ja, en]));
+  const result = [...list];
   if (view === '内観' && !has(area[2], 'open')) {
     if (!tight) result.push(gradeSpace[level]);
-    if (!['廃墟', '水没', '植物に覆われた', '炎上'].includes(condition)) {
+    if (!['水没', '植物に覆われた', '炎上'].includes(condition)) {
       const rank = eraNames.indexOf(context.era);
       result.push(gradeLight[rank >= 0 && rank <= 2 ? 'flame' : 'electric'][level]);
     }
@@ -438,7 +439,7 @@ function gradeText(place, view, area, condition, context) {
 function buildScene(viewName, area, series) {
   const values = Object.fromEntries(Object.keys(fields).map((key) => [key, chosen(key)]));
   const { era, region, place, condition, time, weather, season, nature, extras, style, palette, contrast } = values;
-  const { detail, lens, angle, focus, effect, light, use, space, ratio, resolution } = values;
+  const { detail, lens, angle, tilt, focus, effect, light, use, space, ratio, resolution } = values;
   const building = buildings[place[0]];
   const context = baseContext();
   const view = building && viewText[viewName] ? viewName : '';
@@ -464,6 +465,10 @@ function buildScene(viewName, area, series) {
   const noWindow = inRoom && has(area[2], 'nowin');
   let conditionEn = vacantWithExtras ? 'quiet setting, traces of recent use' : condition[1];
   let conditionJa = vacantWithExtras ? '使われた痕跡が残る、静かな空間' : condition[2];
+  if (place[0] === '廃墟' && ['整った空間', '無人'].includes(condition[0])) {
+    conditionEn = conditionJa = '';
+    notices.push('廃墟に合わないため、空間の状態「' + condition[0] + '」を省略');
+  }
   if (inRoom && condition[0] === '雲海') {
     conditionEn = noWindow ? '' : 'a sea of clouds outside the windows';
     conditionJa = noWindow ? '' : '窓の外に雲海が広がる';
@@ -478,6 +483,16 @@ function buildScene(viewName, area, series) {
       viewpoint = fields.angle[2][0];
       notices.push((inVehicle ? '車内' : '室内') + 'に合わせて目線の高さを適用');
     }
+  }
+  // カメラの角度。真上・真下を向くアングルでは上下の角度が決まっているので、傾ける指定だけ残します。
+  let tiltUsed = tilt;
+  const straight = ['真上から俯瞰', '真下から仰視'].includes(viewpoint[0]);
+  if (tilt[1] && straight && tilt[0] !== '傾ける（ダッチアングル）') {
+    tiltUsed = fields.tilt[2][0];
+    notices.push(viewpoint[0] + 'のため、カメラの角度を省略');
+  }
+  if (tiltUsed[1] && viewpoint[0] === '目線の高さ' && tiltUsed[0] !== '水平（0°）') {
+    viewpoint = ['目線の高さ', 'eye-level viewpoint', '立った人の目線の高さから見る'];
   }
   const monoFringing = style[3] === 'mono' && effect[0] === '周辺の色にじみ';
   if (vacantWithExtras) notices.push('エキストラ人数を優先し、空間の状態を「静かな空間」として出力');
@@ -559,6 +574,7 @@ function buildScene(viewName, area, series) {
           finish.contrastEn,
           detailEn,
           viewpoint[1],
+          tiltUsed[1],
           lens[1],
           focus[1],
           !monoFringing && effect[1],
@@ -592,7 +608,7 @@ function buildScene(viewName, area, series) {
             [finish.paletteJa, finish.contrastJa, detailJa].filter(Boolean).join('。') +
             '。' +
             (isPhoto ? photoText.ja : ''),
-          [viewpoint[2], lens[2], focus[2], !monoFringing && effect[2], light[2]].filter(Boolean).join('。') + '。',
+          [viewpoint[2], tiltUsed[2], lens[2], focus[2], !monoFringing && effect[2], light[2]].filter(Boolean).join('。') + '。',
           compositionJa + extrasJa + '読める文字やロゴは描かないでください。',
           sizeJa,
         ]
@@ -634,7 +650,12 @@ function buildStill(monochrome) {
   const details = ['sgrade', 'ssurface', 'sback'].map((key) => value[key]);
   const camera = ['sshot', 'slight', 'sshadow', 'sfocus'].map((key) => value[key]);
   const subjectEn = subjects.length > 1 ? subjects.slice(0, -1).join(', ') + ' and ' + subjects.at(-1) : subjects[0];
-  const only = subs.length ? 'only these objects' : 'a single isolated subject';
+  const inScene = value.spurpose[0] === '空間アイテム';
+  const only = inScene
+    ? (subs.length ? 'these objects' : 'a single object') + ' as the clear focus'
+    : subs.length
+      ? 'only these objects'
+      : 'a single isolated subject';
   const lead = isPhoto ? 'still life photograph of ' : 'still life artwork of ';
   const ending = ['no people', 'no legible text', 'no logos'];
   const english = (
@@ -656,7 +677,7 @@ function buildStill(monochrome) {
           details[1][1],
           details[2][1],
           ...camera.map((option) => option[1]),
-          'uncluttered negative space',
+          !inScene && 'uncluttered negative space',
           style[1],
           isPhoto && photoText.en,
           finish.paletteEn,
@@ -669,7 +690,8 @@ function buildStill(monochrome) {
     .join(', ');
   const summary = [value.spurpose[2], details[0][2], arrange[2], details[1][2], details[2][2]].filter(Boolean).join('。') + '。';
   const opening = names.join('、') + 'の静物' + (isPhoto ? '写真' : '画') + 'を作ってください。';
-  const endingJa = '指定した物以外、人物、読める文字、ロゴは描かないでください。';
+  const endingJa =
+    (inScene ? '主役の物を目立たせ、周りの物は控えめにしてください。人物、' : '指定した物以外、人物、') + '読める文字、ロゴは描かないでください。';
   const sizeJa = '画面比率は' + ratio[1] + '。仕上げ時の目標サイズは' + outputSize(ratio, resolution) + ' px（' + resolution[0] + '相当）です。';
   const finishJa = '仕上がりは' + style[2] + '。' + [finish.paletteJa, finish.contrastJa, detail[2]].filter(Boolean).join('。') + '。';
   const japanese = (
@@ -682,7 +704,7 @@ function buildStill(monochrome) {
         ]
       : [
           opening + summary,
-          camera.map((option) => option[2]).join('。') + '。周りに余白を取ってください。',
+          camera.map((option) => option[2]).join('。') + (inScene ? '。' : '。周りに余白を取ってください。'),
           finishJa + (isPhoto ? photoText.ja.replace('ロケハンで実際に撮影した写真', '実際に撮影した静物写真') : ''),
           endingJa,
           sizeJa,
@@ -840,6 +862,7 @@ function choosePlace(scope) {
         if ((gradeLocked || viewLocked) && !building) continue;
         if (viewLocked && !building.views[chosen('view')[0]]) continue;
         if (!fits(placeRules[place], context)) continue;
+        if (place === '廃墟' && isLocked('condition') && ['整った空間', '無人'].includes(chosen('condition')[0])) continue;
         if (region === '極地' && !has(placeRules[place], 'polar')) continue;
         for (const grade of building ? grades : [grades[0]]) {
           if (areaLocked && !fits(areaLocked[2], { ...context, grade: grade[1] })) continue;
@@ -929,18 +952,19 @@ function wholeScene(scope) {
   choose('weather', has(area[2], 'nowin') ? [NONE] : weathers);
   const snow = chosen('weather')[0] === '降雪';
   choose('season', snow ? ['冬'] : hotRegions.includes(region) ? ['春', '夏', '秋'] : ['春', '夏', '秋', '冬']);
-  choose('time', namesOf('time'));
+  choose('time', namesOf('time').slice(1));
 
   // 人物と空間の状態
   const conditionLocked = isLocked('condition') ? chosen('condition')[0] : '';
-  const quiet = ['無人', '廃墟', '炎上', '水没', '植物に覆われた'].includes(conditionLocked);
+  const ruins = place === '廃墟';
+  const quiet = ruins || ['無人', '炎上', '水没', '植物に覆われた'].includes(conditionLocked);
   const crowd = busyPlaces.includes(place) && !quiet && chance(0.35);
   choose('extras', crowd ? ['1人', '2人', '3〜5人'] : ['なし（0人）']);
-  const conditions = ['整った空間', '整った空間', '整った空間', '老朽化'];
+  const conditions = ruins ? [NONE, NONE, '緊張感'] : ['整った空間', '整った空間', '整った空間', '老朽化'];
+  if (!select.extras.selectedIndex && !ruins) conditions.push('無人', '緊張感');
   if (!select.extras.selectedIndex) {
-    conditions.push('無人', '緊張感');
-    if (!rural && !isVehicle(place)) conditions.push('廃墟');
     if (!rural && !isVehicle(place) && !polar) conditions.push('植物に覆われた');
+    if (ruins && !polar) conditions.push('植物に覆われた', '水没');
     if (place === '山岳') conditions.push('雲海', '雲海');
     if (rural || (building && chosen('grade')[0] === '高級')) conditions.push('壮大');
   }
@@ -972,6 +996,11 @@ function wholeScene(scope) {
   chooseFinish(0.65, night);
   choose('lens', room ? ['24–28mm 広角', '24–28mm 広角', '35mm 準広角'] : ['24–28mm 広角', '35mm 準広角', '50mm 標準', '85–135mm 中望遠']);
   choose('angle', room || inside === null ? ['目線の高さ', '目線の高さ', '腰の高さ'] : ['目線の高さ', '目線の高さ', '地面すれすれ', '２階・屋上から', '低空ドローン']);
+  const tilts = ['指定なし', '指定なし', '指定なし', '指定なし'];
+  const high = ['２階・屋上から', '低空ドローン'].includes(chosen('angle')[0]);
+  const low = chosen('angle')[0] === '地面すれすれ';
+  tilts.push(high ? '見下ろす（俯角30°）' : low ? '少し見上げる（仰角15°）' : '水平（0°）');
+  choose('tilt', tilts);
   choose('focus', ['全体にピント', '全体にピント', '全体にピント', '手前をぼかす']);
   choose('effect', ['なし', 'なし', 'なし', '周辺減光']);
   const soft = ['曇り', '霧', '雨', '降雪'].includes(chosen('weather')[0]) && !night;
@@ -994,12 +1023,13 @@ function wholeStill() {
   const count = pick([0, 0, 1, 2, 2]);
   ['ssub1', 'ssub2', 'ssub3'].forEach((key, index) => choose(key, [index < count && rest[index] ? rest[index] : 'なし']));
   const several = ['ssub1', 'ssub2', 'ssub3'].some((key) => select[key].selectedIndex);
-  choose('spurpose', ['作品・素材']);
+  choose('spurpose', ['作品・素材', '作品・素材', '空間アイテム']);
+  const inScene = chosen('spurpose')[0] === '空間アイテム';
   choose('sstate', [NONE]);
   choose('sgrade', [NONE]);
   choose('sarrange', several ? ['三角構図', '三角構図', '横一列'] : ['中央に1点']);
-  choose('ssurface', ['白い台', 'グレーの台', '木の机', '石', '布', '和紙']);
-  choose('sback', ['無地のグレー', '無地の白', '黒', 'グラデーション', '土壁', '窓辺']);
+  choose('ssurface', inScene ? ['木の机', '窓台', '古い棚', '床', '店のカウンター'] : ['白い台', 'グレーの台', '木の机', '石', '布', '和紙']);
+  choose('sback', inScene ? ['部屋の中', '店の中', '窓辺', '屋外'] : ['無地のグレー', '無地の白', '黒', 'グラデーション', '土壁', '窓辺']);
   const window = chosen('sback')[0] === '窓辺';
   choose('slight', window ? ['窓からの光'] : ['左上から1灯', '右上から1灯', '拡散光', '窓からの光']);
   choose('sshadow', chosen('slight')[0] === '拡散光' ? ['柔らかい影'] : ['柔らかい影', '柔らかい影', '長く伸びる影']);
@@ -1126,10 +1156,27 @@ for (const [title, presets] of drawingPresets) {
   }
   $('drawing').append(caption, group);
 }
+// 静物の使い方。1点だけの素材は脇役を外し、空間アイテムは脇役を残して場面の中に置きます。
 $('simple').addEventListener('click', () => {
   activeDrawing = null;
   for (const key of ['ssub1', 'ssub2', 'ssub3']) setValue(key, 'なし');
-  const settings = { spurpose: '作品・素材', sarrange: '中央に1点', ssurface: '白い台', sback: '無地の白', slight: '窓からの光', sshadow: '柔らかい影', sshot: '斜め上から', sfocus: '全体にピント' };
+  const settings = { spurpose: '切り抜き素材', sarrange: '中央に1点', ssurface: '白い台', sback: '無地の白', slight: '拡散光', sshadow: '柔らかい影', sshot: '斜め上から', sfocus: '全体にピント' };
+  for (const [key, name] of Object.entries(settings)) setValue(key, name);
+  update();
+});
+$('in-scene').addEventListener('click', () => {
+  activeDrawing = null;
+  const several = ['ssub1', 'ssub2', 'ssub3'].some((key) => select[key].selectedIndex);
+  const settings = {
+    spurpose: '空間アイテム',
+    sarrange: several ? '三角構図' : '中央に1点',
+    ssurface: '木の机',
+    sback: '部屋の中',
+    slight: '窓からの光',
+    sshadow: '柔らかい影',
+    sshot: '斜め上から',
+    sfocus: '主役だけにピント',
+  };
   for (const [key, name] of Object.entries(settings)) setValue(key, name);
   update();
 });

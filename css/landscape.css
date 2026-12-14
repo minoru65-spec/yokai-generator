@@ -431,3 +431,25 @@ details.fold > summary:hover h2 {
     margin-bottom: -2px;
   }
 }
+
+/* 静物の使い方ボタンと説明 */
+.uses {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.use-row {
+  display: grid;
+  grid-template-columns: 9.5em minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.use-row button {
+  font-size: 0.85rem;
+}
+@media (max-width: 480px) {
+  .use-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
