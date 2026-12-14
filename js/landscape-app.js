@@ -279,7 +279,10 @@ for (const category of Object.keys(props)) {
   for (const [value, text] of [['none', 'なし'], ['auto', 'まるっと'], ['self', '自分で選ぶ']]) {
     modeInput.add(new Option(text, value));
   }
-  const keys = ['count', 'position', { 動物: 'motion', 植物: 'growth' }[category] || 'state', 'presence'];
+  const keys =
+    category === 'ごみ・汚れ'
+      ? ['spread', 'position', 'presence']
+      : ['count', 'position', { 動物: 'motion', 植物: 'growth' }[category] || 'state', 'presence'];
   const extra = {};
   grid.className = 'grid';
   for (const key of keys) {
@@ -336,7 +339,8 @@ function suitable(category) {
     .filter((item) => !(dead && has(item.rule, 'fresh')))
     .filter((item) => !(tight && category === '設置物' && !/(^| )a[^a-z]/.test(item.rule)))
     .filter(() => !(conditions.includes('炎上') && living))
-    .filter(() => !(conditions.includes('水没') && ['アイテム', '小物・置物'].includes(category)));
+    .filter(() => !(conditions.includes('水没') && ['アイテム', '小物・置物'].includes(category)))
+    .filter(() => !(conditions.includes('整った空間') && category === 'ごみ・汚れ'));
 }
 
 function refreshProps() {
@@ -403,7 +407,9 @@ function describeProps(space, inside, notices, onlyChosen) {
     }
     const growth = value('growth');
     const presence = value('presence');
+    const spread = value('spread');
     const notes = [
+      spread[1] && spread[0],
       count[1] && '数は' + count[0].replace('つ', ''),
       position[1] && position[0],
       state2[1] && state2[0],
@@ -412,7 +418,7 @@ function describeProps(space, inside, notices, onlyChosen) {
       presence[1] && presence[0],
     ].filter(Boolean);
     list.push({
-      en: [nounPhrase(item, state2[1], count[1]), motion[1], growth[1], position[1], presence[1]].filter(Boolean).join(' '),
+      en: [nounPhrase(item, state2[1], count[1]), spread[1], motion[1], growth[1], position[1], presence[1]].filter(Boolean).join(' '),
       ja: item.ja + (notes.length ? '（' + notes.join('・') + '）' : ''),
     });
   }

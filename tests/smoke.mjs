@@ -286,6 +286,29 @@ console.log('空間ロケハン (landscape/index.html)');
   check(extra.frame, '画面比率は独立した項目にある');
   check(extra.noTilt, 'カメラの角度はカメラアングルにまとめた');
 
+  // ごみ・汚れ
+  const dirt = await page.evaluate(() => {
+    setValue('place', '喫茶店');
+    setConditions(['廃墟']);
+    update();
+    const row = propRows['ごみ・汚れ'];
+    row.modeInput.value = 'self';
+    row.modeInput.dispatchEvent(new Event('change'));
+    row.item = propByName.get('紙屑');
+    row.extra.spread.selectedIndex = 2;
+    update();
+    const shown = $('prompt').value.includes('crumpled paper scraps scattered here and there');
+    setConditions(['整った空間']);
+    update();
+    const tidy = suitable('ごみ・汚れ').length === 0;
+    row.modeInput.value = 'none';
+    setConditions([]);
+    update();
+    return { shown, tidy };
+  });
+  check(dirt.shown, '味付けに「ごみ・汚れ」を入れられる');
+  check(dirt.tidy, '整った空間ではごみ・汚れを候補に出さない');
+
   // 静物とデッサン
   await page.click('[data-mode="still"]');
   await page.click('summary:has-text("モチーフ")');
