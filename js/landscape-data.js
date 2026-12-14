@@ -234,12 +234,47 @@ const placeGroups = [
   ],
 ];
 
+// カメラアングル（高さと上下の向き）。分類は「水平／見下ろす／見上げる／傾ける」です。
+const angleGroups = [
+  [
+    '水平',
+    [
+      ['目線の高さ・水平', 'eye-level viewpoint, level camera', '立った人の目線の高さから水平に見る'],
+      ['腰の高さ・水平', 'waist-height viewpoint, level camera, visible foreground surface', '腰の高さから水平に見て、足元の面を広く入れる'],
+      ['地面すれすれ・水平', 'ground-level viewpoint, level camera, foreground surface enlarged', '地面すれすれから水平に見て、手前の地表を大きく見せる'],
+    ],
+  ],
+  [
+    '見下ろす',
+    [
+      ['目線から少し見下ろす（俯角15°）', 'eye-level viewpoint, camera tilted about 15 degrees downward', '目線の高さから、15度ほど下に向けて見る'],
+      ['２階・屋上から（俯角30°）', 'elevated viewpoint from rooftop height, camera tilted about 30 degrees downward', '２階や屋上の高さから、30度ほど見下ろす'],
+      ['低空ドローン（俯角45°）', 'low-altitude drone, camera tilted about 45 degrees downward, upper surfaces and facades visible', '屋根より少し上から45度ほど見下ろし、上面と側面を両方見せる'],
+      ['高空ドローン（俯角60°）', 'high-altitude drone, camera tilted about 60 degrees downward, surrounding terrain visible', '高空から60度ほど見下ろし、周囲の地形との関係まで見せる'],
+      ['真上から俯瞰（90°）', 'straight-down overhead view, plan-like layout', '真上から見下ろし、屋根や道などの配置を平面的に見せる'],
+    ],
+  ],
+  [
+    '見上げる',
+    [
+      ['目線から少し見上げる（仰角15°）', 'eye-level viewpoint, camera tilted about 15 degrees upward', '目線の高さから、15度ほど上に向けて見る'],
+      ['地面すれすれから見上げる（仰角30°）', 'ground-level low angle, camera tilted about 30 degrees upward', '地面すれすれから、30度ほど見上げる'],
+      ['大きく見上げる（仰角45°）', 'low angle, camera tilted about 45 degrees upward, towering forms', '低い位置から45度ほど見上げ、そびえる形を強調する'],
+      ['真下から仰視（90°）', 'camera aimed directly upward, overhead structures dominate', '真下から真上を向き、頭上の構造を画面いっぱいに入れる'],
+    ],
+  ],
+  [
+    '傾ける',
+    [['ダッチアングル', 'eye-level Dutch angle, horizon tilted about 15 degrees', '目線の高さで、水平線を15度ほど傾ける']],
+  ],
+];
+
 // 分類つきの項目と分類の一覧。画面でプルダウンに見出しを付けるのに使います。
-const optionGroups = { place: placeGroups, style: styleGroups, palette: paletteGroups };
+const optionGroups = { place: placeGroups, angle: angleGroups, style: styleGroups, palette: paletteGroups };
 
 // 各項目は [画面の見出し, 表示するパネル, 選択肢の一覧] です。
 // 選択肢の先頭が初期値です。各選択肢は [日本語の表示名, 英語プロンプト, 日本語の説明, ...補足] の並びです。
-// パネルは landscape/index.html の id（setting / finish / color / camera / layout）と対応します。
+// パネルは landscape/index.html の id（frame / setting / finish / color / camera / layout）と対応します。
 const fields = {
   era: [
     '年代',
@@ -262,6 +297,7 @@ const fields = {
     'エリア',
     'setting',
     [
+      ['指定なし', ''],
       ['ヨーロッパ', 'Europe'],
       ['日本', 'Japan'],
       ['東アジア', 'East Asia'],
@@ -275,7 +311,6 @@ const fields = {
       ['オセアニア', 'Oceania'],
       ['極地', 'polar region'],
       ['架空地域', 'imaginary region'],
-      ['指定なし', ''],
     ],
   ],
   place: ['場所', 'setting', placeGroups.flatMap(([, options]) => options)],
@@ -292,6 +327,7 @@ const fields = {
   // 「見せる範囲」と「具体的な場所」の中身は、選んだ場所に合わせて landscape-place-data.js から入れ替わります。
   view: ['見せる範囲', 'setting', [['指定なし', '']]],
   area: ['具体的な場所', 'setting', [['指定なし', '']]],
+  // 空間の状態はチェックボックスで複数選べます（何も選ばなければ指定なし）。
   condition: [
     '空間の状態',
     'setting',
@@ -336,6 +372,7 @@ const fields = {
     '時間帯',
     'setting',
     [
+      ['指定なし', '', ''],
       ['夕方', 'late afternoon', '夕方の光が落ちる'],
       ['明け方', 'dawn', '明け方の薄明かりが広がる'],
       ['朝', 'morning', '朝の光が差す'],
@@ -348,13 +385,13 @@ const fields = {
     '天候',
     'setting',
     [
+      ['指定なし', '', ''],
       ['雨上がり', 'after the rain, wet surfaces', '雨上がりの濡れた面に光が反射する'],
       ['晴れ', 'clear skies', '澄んだ空の下に広がる'],
       ['曇り', 'overcast sky', '曇天の均一な光に包まれる'],
       ['霧', 'low drifting mist', '低く漂う霧が奥行きを分ける'],
       ['降雪', 'light snowfall', '細かい雪が舞う'],
       ['雨', 'rain, ripples on exposed surfaces', '雨が当たる場所に波紋が広がる'],
-      ['指定なし', '', ''],
     ],
   ],
   season: [
@@ -462,46 +499,19 @@ const fields = {
       ],
     ],
   ],
-  angle: [
-    'カメラアングル',
+  // カメラの高さと向き（上下の角度）をまとめた項目。中身は上の angleGroups にあります。
+  angle: ['カメラアングル', 'camera', angleGroups.flatMap(([, options]) => options)],
+  // 主役（建物や場所、静物のモチーフ）を、どの方向から見るか。
+  facing: [
+    '見る方向',
     'camera',
     [
-      ['目線の高さ', 'eye-level viewpoint, level camera', '立った人の目線の高さから水平に見る'],
-      [
-        '地面すれすれ',
-        'ground-level low angle, foreground surface enlarged',
-        '地面すれすれから見上げ、手前の地表を大きく見せる',
-      ],
-      [
-        '腰の高さ',
-        'waist-height viewpoint, visible foreground surface',
-        '腰の高さから見て、足元の面を広く入れる',
-      ],
-      [
-        '２階・屋上から',
-        'elevated viewpoint looking down from rooftop height',
-        '２階や屋上の高さから斜め下を見渡す',
-      ],
-      [
-        '低空ドローン',
-        'low-altitude drone, oblique view of upper surfaces and facades',
-        '屋根より少し上から斜め下を向き、上面と側面を両方見せる',
-      ],
-      [
-        '高空ドローン',
-        'high-altitude drone, oblique view showing surrounding terrain',
-        '高空から斜め下を向き、周囲の地形との関係まで見せる',
-      ],
-      [
-        '真上から俯瞰',
-        'straight-down overhead view, plan-like layout',
-        '真上から見下ろし、屋根や道などの配置を平面的に見せる',
-      ],
-      [
-        '真下から仰視',
-        'camera aimed directly upward, overhead structures dominate',
-        '真下から真上を向き、頭上の構造を画面いっぱいに入れる',
-      ],
+      ['指定なし', '', ''],
+      ['正面', 'straight-on front view of the main subject', '主役を正面から見る'],
+      ['斜め前', 'three-quarter front view of the main subject, about 45 degrees off its front', '主役を斜め前（正面から45度ほど）から見る'],
+      ['横', 'side view of the main subject, seen in profile', '主役を真横から見る'],
+      ['斜め後ろ', 'three-quarter rear view of the main subject', '主役を斜め後ろから見る'],
+      ['背面', 'rear view of the main subject, seen from behind', '主役を背面（後ろ側）から見る'],
     ],
   ],
   focus: [
@@ -519,6 +529,16 @@ const fields = {
         'ティルト',
         'tilted plane of focus, a narrow oblique band stays sharp with selective blur on both sides',
         'ピント面を傾け、斜めに通る帯だけを鮮明にして、その両側をぼかす',
+      ],
+      [
+        'パンフォーカス',
+        'pan focus, everything from the nearest foreground to the far distance tack sharp, small aperture',
+        'パンフォーカスで、すぐ手前から遠景までをすべて鮮明に写す',
+      ],
+      [
+        'ソフトフォーカス',
+        'soft focus lens effect, gentle glow blooming around highlights while shapes stay recognizable',
+        'ソフトフォーカスで、形は保ったままハイライトににじむような柔らかい光をまとわせる',
       ],
     ],
   ],
@@ -575,7 +595,7 @@ const fields = {
   ],
   ratio: [
     '画面比率',
-    'layout',
+    'frame',
     [
       ['横長 16:9', '16:9'],
       ['縦長 9:16', '9:16'],
@@ -586,7 +606,7 @@ const fields = {
   ],
   resolution: [
     '目標サイズ',
-    'layout',
+    'frame',
     [
       ['4K', '3840'],
       ['8K', '7680'],

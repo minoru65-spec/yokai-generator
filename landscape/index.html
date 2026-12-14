@@ -60,15 +60,28 @@
               </div>
             </details>
           </div>
+          <details class="panel fold">
+            <summary><h2>画面比率と目標サイズ</h2></summary>
+            <div class="grid" id="frame"></div>
+          </details>
           <details class="panel fold" data-still-only hidden>
             <summary><h2>モチーフ</h2></summary>
-            <div class="actions">
-              <button type="button" id="simple">シンプル（1点だけ）</button>
-            </div>
             <div class="grid" id="still-motifs"></div>
             <div class="free">
               <label for="still-free">主役を自由に入力（入力すると、上の主役より優先）</label>
               <input type="text" id="still-free" maxlength="80" placeholder="例：青い陶器の鳥 / blue ceramic bird" />
+            </div>
+            <h3 class="gap">使い方を選ぶ</h3>
+            <p class="muted">押すと、主役はそのままで、目的・置き方・背景・光をまとめて切り替えます。</p>
+            <div class="uses">
+              <div class="use-row">
+                <button type="button" id="simple">1点だけの素材</button>
+                <p class="muted">脇役を外し、主役1点だけを白い台・白い背景の中央に置きます。切り抜いて背景や資料に使う小物の素材、アイコンや商品写真風の単体画像に。</p>
+              </div>
+              <div class="use-row">
+                <button type="button" id="in-scene">空間アイテム</button>
+                <p class="muted">部屋や店の一角に、物が自然に置かれている場面にします。背景はぼかして、空間の気配を残します。ロケハン資料や場面の小道具に。</p>
+              </div>
             </div>
             <h3 class="gap">デッサン用プリセット</h3>
             <div id="drawing"></div>
@@ -125,8 +138,8 @@
             <summary><h2>カメラと光</h2></summary>
             <div class="grid" id="camera"></div>
           </details>
-          <details class="panel fold">
-            <summary><h2>用途と出力サイズ</h2></summary>
+          <details class="panel fold" data-scene-only>
+            <summary><h2>用途と余白</h2></summary>
             <div class="grid" id="layout"></div>
           </details>
         </section>
