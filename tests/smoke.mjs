@@ -136,6 +136,11 @@ console.log('空間ロケハン (landscape/index.html)');
   for (const [title, count, hasGroups, sameOrder] of groups) {
     check(count > 0 && hasGroups && sameOrder, `${title}: 分類の見出し付きで並ぶ`);
   }
+  const folds = await page.evaluate(() => [...document.querySelectorAll('details.fold')].map((d) => d.open));
+  check(folds.length >= 7 && folds.every((open) => !open), '各項目は最初は閉じている');
+  check(!(await page.isVisible('#style')), '閉じた項目の中身は見えない');
+  await page.click('summary:has-text("画風とカラー")');
+  check(await page.isVisible('#style'), '▶ をクリックすると項目が開く');
   await page.selectOption('#style', '黒板アート');
   check((await prompt()).includes('chalkboard') && !(await prompt()).includes('--style raw'), '絵の仕上がりでは写真向けの指定が入らない');
   await page.selectOption('#style', '写実的');
@@ -244,6 +249,7 @@ console.log('空間ロケハン (landscape/index.html)');
 
   // 静物とデッサン
   await page.click('[data-mode="still"]');
+  await page.click('summary:has-text("モチーフ")');
   await page.click('#simple');
   check((await prompt()).includes('a single isolated subject'), 'シンプルな静物のプロンプト');
   await page.click('#drawing button:text-is("上級")');
