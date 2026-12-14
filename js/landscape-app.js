@@ -81,8 +81,73 @@ const motifList = motifGroups.flatMap(([, list]) => list);
 stillFields.smain[2] = motifList;
 for (const key of ['ssub1', 'ssub2', 'ssub3']) stillFields[key][2] = [['なし', ''], ...motifList];
 
+// ---- 空間の状態（複数選択） ----
+// 同時に選ぶと矛盾する組み合わせ。片方を選ぶと、もう片方は自動で外れます。
+const conditionClash = [
+  ['整った空間', '廃墟'],
+  ['整った空間', '老朽化'],
+  ['整った空間', '水没'],
+  ['整った空間', '植物に覆われた'],
+  ['整った空間', '炎上'],
+  ['炎上', '水没'],
+  ['炎上', '植物に覆われた'],
+  ['炎上', '雲海'],
+  ['水没', '雲海'],
+];
+const clashes = (a, b) => conditionClash.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+let conditionInputs = [];
+const conditionList = () => fields.condition[2].filter((_, index) => conditionInputs[index].checked);
+const conditionNames = () => conditionList().map(([name]) => name);
+function setConditions(names) {
+  fields.condition[2].forEach(([name], index) => {
+    conditionInputs[index].checked = names.includes(name);
+  });
+}
+// 候補から1つ、ときどき矛盾しないもう1つを選びます。
+function pickConditions(pool) {
+  const first = pick(pool);
+  if (!first) return [];
+  const more = pool.filter((name) => name !== first && name !== '整った空間' && !clashes(name, first));
+  return first !== '整った空間' && more.length && chance(0.3) ? [first, pick(more)] : [first];
+}
+
 for (const [key, [title, group, options]] of Object.entries(allFields)) {
   const field = document.createElement('div');
+  if (key === 'condition') {
+    const caption = document.createElement('div');
+    const control = document.createElement('div');
+    const checks = document.createElement('div');
+    caption.className = 'caption';
+    caption.id = 'condition-label';
+    caption.textContent = title + '（複数選べます）';
+    control.className = 'control';
+    checks.className = 'checks';
+    checks.id = 'condition';
+    checks.setAttribute('role', 'group');
+    checks.setAttribute('aria-labelledby', 'condition-label');
+    conditionInputs = options.map(([name]) => {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.value = name;
+      input.addEventListener('change', () => {
+        if (input.checked) {
+          conditionInputs.forEach((other) => {
+            if (clashes(other.value, name)) other.checked = false;
+          });
+        }
+        update();
+      });
+      label.append(input, name);
+      checks.append(label);
+      return input;
+    });
+    control.append(checks, makeLock(key, title));
+    field.className = 'wide';
+    field.append(caption, control);
+    $(group).append(field);
+    continue;
+  }
   const label = document.createElement('label');
   const control = document.createElement('div');
   const input = document.createElement('select');
@@ -112,8 +177,8 @@ for (const [key, title] of Object.entries({
   area: '具体的な場所だけ',
   style: '画風だけ',
   palette: '色だけ',
-  angle: '視点だけ',
-  tilt: '角度だけ',
+  angle: 'カメラアングルだけ',
+  facing: '見る方向だけ',
   lens: 'レンズだけ',
   time: '時間帯だけ',
   season: '季節だけ',
@@ -169,7 +234,7 @@ function areasOf(place, view, context) {
 
 function insideOf(place, view, area) {
   if (isVehicle(place)) return true;
-  if (!buildings[place]) return [NONE, '廃墟'].includes(place) ? null : false;
+  if (!buildings[place]) return place === NONE ? null : false;
   if (view === '内観') return has(area[2], 'open') ? null : true;
   if (view === 'エントランス') return has(area[2], 'hall') ? null : false;
   return view === '外観' ? false : null;
@@ -259,21 +324,21 @@ function propContext() {
   };
 }
 
-const deadConditions = ['水没', '炎上'];
+const deadConditions = ['廃墟', '水没', '炎上'];
 function suitable(category) {
   const context = propContext();
-  const condition = chosen('condition')[0];
-  const ruins = chosen('place')[0] === '廃墟';
+  const conditions = conditionNames();
+  const dead = conditions.some((name) => deadConditions.includes(name));
   const tight = has(chosen('area')[2], 'tight');
   const living = category === '動物' || category === '植物';
   return words(placeProps[chosen('place')[0]])
     .map((name) => propByName.get(name))
     .filter((item) => item.category === category && fits(item.rule, context))
     .filter((item) => !(living && context.region === '極地' && !has(item.rule, 'r極地')))
-    .filter((item) => !((ruins || deadConditions.includes(condition)) && has(item.rule, 'fresh')))
+    .filter((item) => !(dead && has(item.rule, 'fresh')))
     .filter((item) => !(tight && category === '設置物' && !/(^| )a[^a-z]/.test(item.rule)))
-    .filter(() => !(condition === '炎上' && living))
-    .filter(() => !(condition === '水没' && ['アイテム', '小物・置物'].includes(category)));
+    .filter(() => !(conditions.includes('炎上') && living))
+    .filter(() => !(conditions.includes('水没') && ['アイテム', '小物・置物'].includes(category)));
 }
 
 function refreshProps() {
@@ -411,7 +476,7 @@ function resolveFinish(style, palette, contrast) {
 }
 
 // ---- 風景・建物のプロンプト ----
-function gradeText(place, view, area, condition, context) {
+function gradeText(place, view, area, conditions, context) {
   const building = buildings[place];
   if (!building || !context.grade) return [];
   const level = Number(context.grade) - 1;
@@ -425,10 +490,11 @@ function gradeText(place, view, area, condition, context) {
     );
     if (level === 0 && style && !plainStyleBuildings.includes(place)) list.push(style.slice(1));
   }
-  const result = [...list];
+  const ruined = conditions.includes('廃墟');
+  const result = list.map(([ja, en]) => (ruined ? ['かつての' + ja + 'の名残', 'remnants of ' + en] : [ja, en]));
   if (view === '内観' && !has(area[2], 'open')) {
     if (!tight) result.push(gradeSpace[level]);
-    if (!['水没', '植物に覆われた', '炎上'].includes(condition)) {
+    if (!conditions.some((name) => ['廃墟', '水没', '植物に覆われた', '炎上'].includes(name))) {
       const rank = eraNames.indexOf(context.era);
       result.push(gradeLight[rank >= 0 && rank <= 2 ? 'flame' : 'electric'][level]);
     }
@@ -437,9 +503,9 @@ function gradeText(place, view, area, condition, context) {
 }
 
 function buildScene(viewName, area, series) {
-  const values = Object.fromEntries(Object.keys(fields).map((key) => [key, chosen(key)]));
-  const { era, region, place, condition, time, weather, season, nature, extras, style, palette, contrast } = values;
-  const { detail, lens, angle, tilt, focus, effect, light, use, space, ratio, resolution } = values;
+  const values = Object.fromEntries(Object.keys(fields).filter((key) => key !== 'condition').map((key) => [key, chosen(key)]));
+  const { era, region, place, time, weather, season, nature, extras, style, palette, contrast } = values;
+  const { detail, lens, angle, facing, focus, effect, light, use, space, ratio, resolution } = values;
   const building = buildings[place[0]];
   const context = baseContext();
   const view = building && viewText[viewName] ? viewName : '';
@@ -459,24 +525,24 @@ function buildScene(viewName, area, series) {
   const finish = resolveFinish(style, palette, contrast);
   const notices = finish.notices;
   const hasExtras = select.extras.selectedIndex > 0;
-  const vacantWithExtras = hasExtras && condition[1].startsWith('vacant,');
+  const conditions = conditionList();
+  const vacantWithExtras = hasExtras && conditions.some((option) => option[1].startsWith('vacant,'));
   const inVehicle = isVehicle(place[0]);
   const inRoom = view === '内観' && !has(area[2], 'open');
   const noWindow = inRoom && has(area[2], 'nowin');
-  let conditionEn = vacantWithExtras ? 'quiet setting, traces of recent use' : condition[1];
-  let conditionJa = vacantWithExtras ? '使われた痕跡が残る、静かな空間' : condition[2];
-  if (place[0] === '廃墟' && ['整った空間', '無人'].includes(condition[0])) {
-    conditionEn = conditionJa = '';
-    notices.push('廃墟に合わないため、空間の状態「' + condition[0] + '」を省略');
+  const conditionParts = [];
+  for (const [name, en, ja] of conditions) {
+    if (hasExtras && name === '無人') conditionParts.push(['quiet setting, traces of recent use', '使われた痕跡が残る、静かな空間']);
+    else if (inRoom && name === '雲海') {
+      if (noWindow) notices.push('窓のない場所のため、雲海を省略');
+      else conditionParts.push(['a sea of clouds outside the windows', '窓の外に雲海が広がる']);
+    } else conditionParts.push([en, ja]);
   }
-  if (inRoom && condition[0] === '雲海') {
-    conditionEn = noWindow ? '' : 'a sea of clouds outside the windows';
-    conditionJa = noWindow ? '' : '窓の外に雲海が広がる';
-    if (noWindow) notices.push('窓のない場所のため、雲海を省略');
-  }
+  const conditionEn = conditionParts.map(([en]) => en).join(', ');
+  const conditionJa = conditionParts.map(([, ja]) => ja).join('。');
   let viewpoint = angle;
-  if ((inVehicle || inRoom) && ['２階・屋上から', '低空ドローン', '高空ドローン'].includes(angle[0])) {
-    if (has(area[2], 'atrium') && angle[0] === '２階・屋上から') {
+  if ((inVehicle || inRoom) && ['２階・屋上から（俯角30°）', '低空ドローン（俯角45°）', '高空ドローン（俯角60°）'].includes(angle[0])) {
+    if (has(area[2], 'atrium') && angle[0] === '２階・屋上から（俯角30°）') {
       viewpoint = ['上階から', 'view looking down from an upper gallery', '上の階から室内を見下ろす'];
       notices.push('室内に合わせて、上の階から見下ろす視点を適用');
     } else {
@@ -484,15 +550,11 @@ function buildScene(viewName, area, series) {
       notices.push((inVehicle ? '車内' : '室内') + 'に合わせて目線の高さを適用');
     }
   }
-  // カメラの角度。真上・真下を向くアングルでは上下の角度が決まっているので、傾ける指定だけ残します。
-  let tiltUsed = tilt;
-  const straight = ['真上から俯瞰', '真下から仰視'].includes(viewpoint[0]);
-  if (tilt[1] && straight && tilt[0] !== '傾ける（ダッチアングル）') {
-    tiltUsed = fields.tilt[2][0];
-    notices.push(viewpoint[0] + 'のため、カメラの角度を省略');
-  }
-  if (tiltUsed[1] && viewpoint[0] === '目線の高さ' && tiltUsed[0] !== '水平（0°）') {
-    viewpoint = ['目線の高さ', 'eye-level viewpoint', '立った人の目線の高さから見る'];
+  // 真上・真下を向くアングルでは、主役を見る方向は決められないので省きます。
+  let facingUsed = facing;
+  if (facing[1] && ['真上から俯瞰（90°）', '真下から仰視（90°）'].includes(viewpoint[0])) {
+    facingUsed = fields.facing[2][0];
+    notices.push(viewpoint[0] + 'のため、見る方向を省略');
   }
   const monoFringing = style[3] === 'mono' && effect[0] === '周辺の色にじみ';
   if (vacantWithExtras) notices.push('エキストラ人数を優先し、空間の状態を「静かな空間」として出力');
@@ -510,10 +572,10 @@ function buildScene(viewName, area, series) {
     if (inRoom) return (kind === 'nature' ? '窓の外に' : '窓の外では、') + text;
     return text;
   };
-  const deep = focus === fields.focus[2][0];
+  const deep = ['全体にピント', 'パンフォーカス'].includes(focus[0]);
   const detailEn = deep ? detail[1] : detail[1] + ' within the area in focus';
   const detailJa = deep ? detail[2] : 'ピントが合う範囲では、' + detail[2];
-  const grades = gradeText(place[0], view, area, condition[0], context);
+  const grades = gradeText(place[0], view, area, conditions.map(([name]) => name), context);
   const short = $('short').checked;
   const inside = series ? insideOf(place[0], view, area) : undefined;
   const flavors = describeProps(space[0], inside, notices, short);
@@ -574,7 +636,7 @@ function buildScene(viewName, area, series) {
           finish.contrastEn,
           detailEn,
           viewpoint[1],
-          tiltUsed[1],
+          facingUsed[1],
           lens[1],
           focus[1],
           !monoFringing && effect[1],
@@ -608,7 +670,7 @@ function buildScene(viewName, area, series) {
             [finish.paletteJa, finish.contrastJa, detailJa].filter(Boolean).join('。') +
             '。' +
             (isPhoto ? photoText.ja : ''),
-          [viewpoint[2], tiltUsed[2], lens[2], focus[2], !monoFringing && effect[2], light[2]].filter(Boolean).join('。') + '。',
+          [viewpoint[2], facingUsed[2], lens[2], focus[2], !monoFringing && effect[2], light[2]].filter(Boolean).join('。') + '。',
           compositionJa + extrasJa + '読める文字やロゴは描かないでください。',
           sizeJa,
         ]
@@ -618,7 +680,7 @@ function buildScene(viewName, area, series) {
 
 // ---- 静物のプロンプト ----
 function buildStill(monochrome) {
-  const value = Object.fromEntries(Object.keys(allFields).map((key) => [key, chosen(key)]));
+  const value = Object.fromEntries(Object.keys(allFields).filter((key) => key !== 'condition').map((key) => [key, chosen(key)]));
   const { style, contrast, detail, ratio, resolution } = value;
   const palette = monochrome ? fields.palette[2].find((option) => option[0] === '白黒') : value.palette;
   const finish = resolveFinish(style, palette, contrast);
@@ -648,7 +710,7 @@ function buildStill(monochrome) {
   const isPhoto = photoStyles.includes(style[0]);
   const short = $('short').checked;
   const details = ['sgrade', 'ssurface', 'sback'].map((key) => value[key]);
-  const camera = ['sshot', 'slight', 'sshadow', 'sfocus'].map((key) => value[key]);
+  const camera = ['sshot', 'sfacing', 'slight', 'sshadow', 'sfocus'].map((key) => value[key]).filter((option) => option[1]);
   const subjectEn = subjects.length > 1 ? subjects.slice(0, -1).join(', ') + ' and ' + subjects.at(-1) : subjects[0];
   const inScene = value.spurpose[0] === '空間アイテム';
   const only = inScene
@@ -862,7 +924,6 @@ function choosePlace(scope) {
         if ((gradeLocked || viewLocked) && !building) continue;
         if (viewLocked && !building.views[chosen('view')[0]]) continue;
         if (!fits(placeRules[place], context)) continue;
-        if (place === '廃墟' && isLocked('condition') && ['整った空間', '無人'].includes(chosen('condition')[0])) continue;
         if (region === '極地' && !has(placeRules[place], 'polar')) continue;
         for (const grade of building ? grades : [grades[0]]) {
           if (areaLocked && !fits(areaLocked[2], { ...context, grade: grade[1] })) continue;
@@ -955,20 +1016,19 @@ function wholeScene(scope) {
   choose('time', namesOf('time').slice(1));
 
   // 人物と空間の状態
-  const conditionLocked = isLocked('condition') ? chosen('condition')[0] : '';
-  const ruins = place === '廃墟';
-  const quiet = ruins || ['無人', '炎上', '水没', '植物に覆われた'].includes(conditionLocked);
+  const conditionLocked = isLocked('condition') ? conditionNames() : [];
+  const quiet = conditionLocked.some((name) => ['無人', '廃墟', '炎上', '水没', '植物に覆われた'].includes(name));
   const crowd = busyPlaces.includes(place) && !quiet && chance(0.35);
   choose('extras', crowd ? ['1人', '2人', '3〜5人'] : ['なし（0人）']);
-  const conditions = ruins ? [NONE, NONE, '緊張感'] : ['整った空間', '整った空間', '整った空間', '老朽化'];
-  if (!select.extras.selectedIndex && !ruins) conditions.push('無人', '緊張感');
+  const conditions = ['整った空間', '整った空間', '整った空間', '老朽化'];
   if (!select.extras.selectedIndex) {
+    conditions.push('無人', '緊張感');
+    if (!rural && !isVehicle(place)) conditions.push('廃墟');
     if (!rural && !isVehicle(place) && !polar) conditions.push('植物に覆われた');
-    if (ruins && !polar) conditions.push('植物に覆われた', '水没');
     if (place === '山岳') conditions.push('雲海', '雲海');
     if (rural || (building && chosen('grade')[0] === '高級')) conditions.push('壮大');
   }
-  choose('condition', rural ? conditions.filter((name) => name !== '老朽化') : conditions);
+  if (!isLocked('condition')) setConditions(pickConditions(rural ? conditions.filter((name) => name !== '老朽化') : conditions));
 
   // 自然要素
   const cold = polar || (chosen('season')[0] === '冬' && !hotRegions.includes(region));
@@ -995,12 +1055,13 @@ function wholeScene(scope) {
   const night = ['深夜', '薄暮'].includes(chosen('time')[0]);
   chooseFinish(0.65, night);
   choose('lens', room ? ['24–28mm 広角', '24–28mm 広角', '35mm 準広角'] : ['24–28mm 広角', '35mm 準広角', '50mm 標準', '85–135mm 中望遠']);
-  choose('angle', room || inside === null ? ['目線の高さ', '目線の高さ', '腰の高さ'] : ['目線の高さ', '目線の高さ', '地面すれすれ', '２階・屋上から', '低空ドローン']);
-  const tilts = ['指定なし', '指定なし', '指定なし', '指定なし'];
-  const high = ['２階・屋上から', '低空ドローン'].includes(chosen('angle')[0]);
-  const low = chosen('angle')[0] === '地面すれすれ';
-  tilts.push(high ? '見下ろす（俯角30°）' : low ? '少し見上げる（仰角15°）' : '水平（0°）');
-  choose('tilt', tilts);
+  choose(
+    'angle',
+    room || inside === null
+      ? ['目線の高さ・水平', '目線の高さ・水平', '腰の高さ・水平', '目線から少し見上げる（仰角15°）']
+      : ['目線の高さ・水平', '目線の高さ・水平', '目線から少し見下ろす（俯角15°）', '地面すれすれから見上げる（仰角30°）', '２階・屋上から（俯角30°）', '低空ドローン（俯角45°）'],
+  );
+  choose('facing', [NONE, NONE, NONE, '正面', '斜め前']);
   choose('focus', ['全体にピント', '全体にピント', '全体にピント', '手前をぼかす']);
   choose('effect', ['なし', 'なし', 'なし', '周辺減光']);
   const soft = ['曇り', '霧', '雨', '降雪'].includes(chosen('weather')[0]) && !night;
@@ -1034,6 +1095,7 @@ function wholeStill() {
   choose('slight', window ? ['窓からの光'] : ['左上から1灯', '右上から1灯', '拡散光', '窓からの光']);
   choose('sshadow', chosen('slight')[0] === '拡散光' ? ['柔らかい影'] : ['柔らかい影', '柔らかい影', '長く伸びる影']);
   choose('sshot', ['斜め上から', '斜め上から', '正面']);
+  choose('sfacing', [NONE, NONE, '正面', '斜め前']);
   choose('sfocus', ['全体にピント', '全体にピント', '主役だけにピント']);
   chooseFinish(0.65, false);
   return true;
@@ -1075,6 +1137,11 @@ function roll(isMix) {
   const keys = still ? [...Object.keys(stillFields), 'style', 'palette', 'contrast', 'detail'] : Object.keys(fields);
   for (const key of keys) {
     if (alwaysKeep.includes(key) || isLocked(key) || key === 'space') continue;
+    if (key === 'condition') {
+      setConditions(chance(0.2) ? [] : pickConditions(namesOf('condition')));
+      changes++;
+      continue;
+    }
     randomize(key);
     if (['era', 'region', 'place', 'grade', 'view'].includes(key)) refreshPlace();
     changes++;
@@ -1139,6 +1206,7 @@ for (const [title, presets] of drawingPresets) {
         sback: '無地のグレー',
         sarrange: '三角構図',
         sshot: '斜め上から',
+        sfacing: NONE,
         slight: '左上から1灯',
         sshadow: 'はっきりした影',
         sfocus: '全体にピント',

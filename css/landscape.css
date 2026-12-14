@@ -453,3 +453,8 @@ details.fold > summary:hover h2 {
     gap: 4px;
   }
 }
+
+/* 空間の状態（複数選択）は1行全体を使う */
+.grid .wide {
+  grid-column: 1 / -1;
+}

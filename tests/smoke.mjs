@@ -255,27 +255,36 @@ console.log('空間ロケハン (landscape/index.html)');
   check((await page.locator('#variants button').count()) === 3, '建物一式で3枚分のプロンプトが出る');
   await page.uncheck('#series');
 
-  // 角度と廃墟
+  // 空間の状態・カメラアングル・見る方向・ピント
   const extra = await page.evaluate(() => {
     setValue('place', '指定なし');
     update();
-    setValue('angle', '２階・屋上から');
-    setValue('tilt', '見下ろす（俯角30°）');
-    render();
-    const tilt = $('prompt').value.includes('30 degrees downward');
-    setValue('angle', '真上から俯瞰');
-    render();
-    const skipped = !$('prompt').value.includes('30 degrees downward');
-    setValue('place', '廃墟');
-    setValue('condition', '指定なし');
+    setConditions(['廃墟', '植物に覆われた']);
     update();
-    const ruins = $('prompt').value.includes('abandoned ruins');
-    return { tilt, skipped, ruins, frame: document.querySelector('#frame #ratio') !== null };
+    const multi = $('prompt').value.includes('abandoned ruins') && $('prompt').value.includes('overgrown');
+    const box = [...document.querySelectorAll('#condition input')];
+    box.find((input) => input.value === '整った空間').click();
+    const clash = conditionNames().join() === '整った空間';
+    setConditions([]);
+    setValue('angle', '２階・屋上から（俯角30°）');
+    setValue('facing', '斜め前');
+    render();
+    const angle = $('prompt').value.includes('30 degrees downward') && $('prompt').value.includes('three-quarter front view');
+    setValue('angle', '真上から俯瞰（90°）');
+    render();
+    const skipped = !$('prompt').value.includes('three-quarter front view');
+    setValue('focus', 'ソフトフォーカス');
+    render();
+    const soft = $('prompt').value.includes('soft focus');
+    return { multi, clash, angle, skipped, soft, frame: document.querySelector('#frame #ratio') !== null, noTilt: !fields.tilt };
   });
-  check(extra.tilt, 'カメラの角度がプロンプトに入る');
-  check(extra.skipped, '真上から俯瞰では角度の指定を省く');
-  check(extra.ruins, '場所に廃墟を選べる');
+  check(extra.multi, '空間の状態を複数選べる（廃墟＋植物に覆われた）');
+  check(extra.clash, '矛盾する状態は自動で外れる');
+  check(extra.angle, 'カメラアングル（角度つき）と見る方向がプロンプトに入る');
+  check(extra.skipped, '真上から俯瞰では見る方向を省く');
+  check(extra.soft, 'ピントにソフトフォーカスがある');
   check(extra.frame, '画面比率は独立した項目にある');
+  check(extra.noTilt, 'カメラの角度はカメラアングルにまとめた');
 
   // 静物とデッサン
   await page.click('[data-mode="still"]');

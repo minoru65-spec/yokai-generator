@@ -225,12 +225,6 @@ const placeGroups = [
     ],
   ],
   [
-    '廃墟',
-    [
-      ['廃墟', 'abandoned ruins with peeling paint, crumbling walls and eroded surfaces'],
-    ],
-  ],
-  [
     '車内',
     [
       ['車内（車）', 'view from inside a car, with seats and windows'],
@@ -240,8 +234,43 @@ const placeGroups = [
   ],
 ];
 
+// カメラアングル（高さと上下の向き）。分類は「水平／見下ろす／見上げる／傾ける」です。
+const angleGroups = [
+  [
+    '水平',
+    [
+      ['目線の高さ・水平', 'eye-level viewpoint, level camera', '立った人の目線の高さから水平に見る'],
+      ['腰の高さ・水平', 'waist-height viewpoint, level camera, visible foreground surface', '腰の高さから水平に見て、足元の面を広く入れる'],
+      ['地面すれすれ・水平', 'ground-level viewpoint, level camera, foreground surface enlarged', '地面すれすれから水平に見て、手前の地表を大きく見せる'],
+    ],
+  ],
+  [
+    '見下ろす',
+    [
+      ['目線から少し見下ろす（俯角15°）', 'eye-level viewpoint, camera tilted about 15 degrees downward', '目線の高さから、15度ほど下に向けて見る'],
+      ['２階・屋上から（俯角30°）', 'elevated viewpoint from rooftop height, camera tilted about 30 degrees downward', '２階や屋上の高さから、30度ほど見下ろす'],
+      ['低空ドローン（俯角45°）', 'low-altitude drone, camera tilted about 45 degrees downward, upper surfaces and facades visible', '屋根より少し上から45度ほど見下ろし、上面と側面を両方見せる'],
+      ['高空ドローン（俯角60°）', 'high-altitude drone, camera tilted about 60 degrees downward, surrounding terrain visible', '高空から60度ほど見下ろし、周囲の地形との関係まで見せる'],
+      ['真上から俯瞰（90°）', 'straight-down overhead view, plan-like layout', '真上から見下ろし、屋根や道などの配置を平面的に見せる'],
+    ],
+  ],
+  [
+    '見上げる',
+    [
+      ['目線から少し見上げる（仰角15°）', 'eye-level viewpoint, camera tilted about 15 degrees upward', '目線の高さから、15度ほど上に向けて見る'],
+      ['地面すれすれから見上げる（仰角30°）', 'ground-level low angle, camera tilted about 30 degrees upward', '地面すれすれから、30度ほど見上げる'],
+      ['大きく見上げる（仰角45°）', 'low angle, camera tilted about 45 degrees upward, towering forms', '低い位置から45度ほど見上げ、そびえる形を強調する'],
+      ['真下から仰視（90°）', 'camera aimed directly upward, overhead structures dominate', '真下から真上を向き、頭上の構造を画面いっぱいに入れる'],
+    ],
+  ],
+  [
+    '傾ける',
+    [['ダッチアングル', 'eye-level Dutch angle, horizon tilted about 15 degrees', '目線の高さで、水平線を15度ほど傾ける']],
+  ],
+];
+
 // 分類つきの項目と分類の一覧。画面でプルダウンに見出しを付けるのに使います。
-const optionGroups = { place: placeGroups, style: styleGroups, palette: paletteGroups };
+const optionGroups = { place: placeGroups, angle: angleGroups, style: styleGroups, palette: paletteGroups };
 
 // 各項目は [画面の見出し, 表示するパネル, 選択肢の一覧] です。
 // 選択肢の先頭が初期値です。各選択肢は [日本語の表示名, 英語プロンプト, 日本語の説明, ...補足] の並びです。
@@ -298,11 +327,16 @@ const fields = {
   // 「見せる範囲」と「具体的な場所」の中身は、選んだ場所に合わせて landscape-place-data.js から入れ替わります。
   view: ['見せる範囲', 'setting', [['指定なし', '']]],
   area: ['具体的な場所', 'setting', [['指定なし', '']]],
+  // 空間の状態はチェックボックスで複数選べます（何も選ばなければ指定なし）。
   condition: [
     '空間の状態',
     'setting',
     [
-      ['指定なし', '', ''],
+      [
+        '廃墟',
+        'abandoned ruins, peeling paint and eroded surfaces',
+        '風化した素材や剥がれた塗装に廃墟の時間の経過が見える',
+      ],
       ['整った空間', 'intact well-kept setting', '素材と輪郭がすっきり見える整った空間'],
       ['無人', 'vacant, signs of recent use', '使われた痕跡が残る無人の空間'],
       ['老朽化', 'weathered and worn, visible traces of repairs', '修繕の跡と表面の傷みが見える'],
@@ -465,63 +499,19 @@ const fields = {
       ],
     ],
   ],
-  angle: [
-    'カメラアングル',
-    'camera',
-    [
-      ['目線の高さ', 'eye-level viewpoint, level camera', '立った人の目線の高さから水平に見る'],
-      [
-        '地面すれすれ',
-        'ground-level low angle, foreground surface enlarged',
-        '地面すれすれから見上げ、手前の地表を大きく見せる',
-      ],
-      [
-        '腰の高さ',
-        'waist-height viewpoint, visible foreground surface',
-        '腰の高さから見て、足元の面を広く入れる',
-      ],
-      [
-        '２階・屋上から',
-        'elevated viewpoint looking down from rooftop height',
-        '２階や屋上の高さから斜め下を見渡す',
-      ],
-      [
-        '低空ドローン',
-        'low-altitude drone, oblique view of upper surfaces and facades',
-        '屋根より少し上から斜め下を向き、上面と側面を両方見せる',
-      ],
-      [
-        '高空ドローン',
-        'high-altitude drone, oblique view showing surrounding terrain',
-        '高空から斜め下を向き、周囲の地形との関係まで見せる',
-      ],
-      [
-        '真上から俯瞰',
-        'straight-down overhead view, plan-like layout',
-        '真上から見下ろし、屋根や道などの配置を平面的に見せる',
-      ],
-      [
-        '真下から仰視',
-        'camera aimed directly upward, overhead structures dominate',
-        '真下から真上を向き、頭上の構造を画面いっぱいに入れる',
-      ],
-    ],
-  ],
-  // カメラの上下の角度。「カメラアングル」（カメラの位置）と組み合わせて使います。
-  tilt: [
-    'カメラの角度',
+  // カメラの高さと向き（上下の角度）をまとめた項目。中身は上の angleGroups にあります。
+  angle: ['カメラアングル', 'camera', angleGroups.flatMap(([, options]) => options)],
+  // 主役（建物や場所、静物のモチーフ）を、どの方向から見るか。
+  facing: [
+    '見る方向',
     'camera',
     [
       ['指定なし', '', ''],
-      ['水平（0°）', 'camera held perfectly level, zero tilt', 'カメラは水平に構え、上下に傾けない'],
-      ['少し見下ろす（俯角15°）', 'camera tilted about 15 degrees downward', 'カメラを15度ほど下に向け、少し見下ろす'],
-      ['見下ろす（俯角30°）', 'camera tilted about 30 degrees downward', 'カメラを30度ほど下に向けて見下ろす'],
-      ['大きく見下ろす（俯角45°）', 'camera tilted about 45 degrees downward', 'カメラを45度ほど下に向け、大きく見下ろす'],
-      ['急角度で見下ろす（俯角60°）', 'steep camera tilt of about 60 degrees downward', 'カメラを60度ほど下に向け、急角度で見下ろす'],
-      ['少し見上げる（仰角15°）', 'camera tilted about 15 degrees upward', 'カメラを15度ほど上に向け、少し見上げる'],
-      ['見上げる（仰角30°）', 'camera tilted about 30 degrees upward', 'カメラを30度ほど上に向けて見上げる'],
-      ['大きく見上げる（仰角45°）', 'camera tilted about 45 degrees upward', 'カメラを45度ほど上に向け、大きく見上げる'],
-      ['傾ける（ダッチアングル）', 'Dutch angle, horizon tilted about 15 degrees', '水平線を15度ほど傾けたダッチアングルにする'],
+      ['正面', 'straight-on front view of the main subject', '主役を正面から見る'],
+      ['斜め前', 'three-quarter front view of the main subject, about 45 degrees off its front', '主役を斜め前（正面から45度ほど）から見る'],
+      ['横', 'side view of the main subject, seen in profile', '主役を真横から見る'],
+      ['斜め後ろ', 'three-quarter rear view of the main subject', '主役を斜め後ろから見る'],
+      ['背面', 'rear view of the main subject, seen from behind', '主役を背面（後ろ側）から見る'],
     ],
   ],
   focus: [
@@ -539,6 +529,16 @@ const fields = {
         'ティルト',
         'tilted plane of focus, a narrow oblique band stays sharp with selective blur on both sides',
         'ピント面を傾け、斜めに通る帯だけを鮮明にして、その両側をぼかす',
+      ],
+      [
+        'パンフォーカス',
+        'pan focus, everything from the nearest foreground to the far distance tack sharp, small aperture',
+        'パンフォーカスで、すぐ手前から遠景までをすべて鮮明に写す',
+      ],
+      [
+        'ソフトフォーカス',
+        'soft focus lens effect, gentle glow blooming around highlights while shapes stay recognizable',
+        'ソフトフォーカスで、形は保ったままハイライトににじむような柔らかい光をまとわせる',
       ],
     ],
   ],
