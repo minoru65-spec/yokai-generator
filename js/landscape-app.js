@@ -13,7 +13,6 @@ let model = 'mid';
 let mode = 'scene';
 let variants = [];
 let variantIndex = 0;
-let activeDrawing = null;
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const chance = (rate) => Math.random() < rate;
@@ -165,7 +164,6 @@ for (const [key, [title, group, options]] of Object.entries(allFields)) {
   select[key] = input;
   input.addEventListener('change', () => {
     if (key === 'use' && !isLocked('space')) select.space.selectedIndex = useSpaces[input.selectedIndex];
-    if (/^ssub|^smain/.test(key)) activeDrawing = null;
     if (key.startsWith('ssub') && input.selectedIndex && chosen('sarrange')[0] === '中央に1点') setValue('sarrange', '三角構図');
     if (key === 'smain') $('still-free').value = '';
     update();
@@ -871,12 +869,9 @@ function render() {
   const drawing = still && chosen('spurpose')[0] === 'デッサン用の見本';
   $('assignment-box').hidden = !drawing;
   if (drawing) {
-    const [time, task] = activeDrawing ? activeDrawing.slice(2) : ['3時間', '形を正しく取り、明暗と質感の違いを描き分ける'];
+    const [time, task] = ['3時間', '形を正しく取り、明暗と質感の違いを描き分ける'];
     $('assignment').textContent =
       'モチーフ：' + current.scene.replaceAll(' × ', '、') + '。制作時間：' + time + '。用具：B3画用紙、鉛筆。課題：' + task + '。';
-  }
-  for (const button of document.querySelectorAll('#drawing button')) {
-    button.setAttribute('aria-pressed', String(drawing && activeDrawing?.[0] === button.textContent));
   }
 }
 
@@ -1073,7 +1068,6 @@ function wholeScene(scope) {
 }
 
 function wholeStill() {
-  activeDrawing = null;
   const free = isLocked('smain') ? freeText('still-free') : null;
   if (!free) $('still-free').value = '';
   const main = chosen('smain')[0];
@@ -1147,7 +1141,6 @@ function roll(isMix) {
     changes++;
   }
   if (still) {
-    activeDrawing = null;
     if (!isLocked('smain')) $('still-free').value = '';
   } else {
     if (!isLocked('space')) {
@@ -1180,60 +1173,14 @@ function roll(isMix) {
 }
 
 // ---- 操作 ----
-for (const [title, presets] of drawingPresets) {
-  const caption = document.createElement('div');
-  const group = document.createElement('div');
-  caption.className = 'caption';
-  caption.textContent = title;
-  group.className = 'checks';
-  group.setAttribute('role', 'group');
-  group.setAttribute('aria-label', 'デッサン ' + title);
-  for (const preset of presets) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = preset[0];
-    button.addEventListener('click', () => {
-      const [main, ...subs] = words(preset[1]);
-      activeDrawing = preset;
-      $('still-free').value = '';
-      setValue('smain', main);
-      ['ssub1', 'ssub2', 'ssub3'].forEach((key, index) => setValue(key, subs[index] || 'なし'));
-      const settings = {
-        spurpose: 'デッサン用の見本',
-        sstate: NONE,
-        sgrade: NONE,
-        ssurface: 'グレーの台',
-        sback: '無地のグレー',
-        sarrange: '三角構図',
-        sshot: '斜め上から',
-        sfacing: NONE,
-        slight: '左上から1灯',
-        sshadow: 'はっきりした影',
-        sfocus: '全体にピント',
-        style: '写実的',
-        palette: '自然な色',
-        contrast: '標準',
-        detail: '標準',
-        ratio: '横長 4:3',
-      };
-      for (const [key, name] of Object.entries(settings)) setValue(key, name);
-      variantIndex = 0;
-      update();
-    });
-    group.append(button);
-  }
-  $('drawing').append(caption, group);
-}
 // 静物の使い方。1点だけの素材は脇役を外し、空間アイテムは脇役を残して場面の中に置きます。
 $('simple').addEventListener('click', () => {
-  activeDrawing = null;
   for (const key of ['ssub1', 'ssub2', 'ssub3']) setValue(key, 'なし');
   const settings = { spurpose: '切り抜き素材', sarrange: '中央に1点', ssurface: '白い台', sback: '無地の白', slight: '拡散光', sshadow: '柔らかい影', sshot: '斜め上から', sfocus: '全体にピント' };
   for (const [key, name] of Object.entries(settings)) setValue(key, name);
   update();
 });
 $('in-scene').addEventListener('click', () => {
-  activeDrawing = null;
   const several = ['ssub1', 'ssub2', 'ssub3'].some((key) => select[key].selectedIndex);
   const settings = {
     spurpose: '空間アイテム',
@@ -1255,7 +1202,6 @@ for (const id of ['short', 'series']) $(id).addEventListener('change', render);
 $('all-props').addEventListener('change', update);
 $('prop-free').addEventListener('input', render);
 $('still-free').addEventListener('input', () => {
-  activeDrawing = null;
   render();
 });
 for (const button of document.querySelectorAll('[data-lock]')) {

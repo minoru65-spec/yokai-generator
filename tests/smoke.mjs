@@ -193,7 +193,7 @@ console.log('空間ロケハン (landscape/index.html)');
     }
     const motifNames = motifList.map((m) => m[0]);
     if (new Set(motifNames).size !== motifNames.length) list.push('モチーフの名前が重複');
-    const wanted = [...stillSets, ...drawingPresets.flatMap(([, p]) => p.map((x) => x[1]))].flatMap(words);
+    const wanted = stillSets.flatMap(words);
     for (const name of wanted) if (!motifNames.includes(name)) list.push('モチーフにない ' + name);
     return list;
   });
@@ -293,9 +293,14 @@ console.log('空間ロケハン (landscape/index.html)');
   check((await prompt()).includes('a single isolated subject'), 'シンプルな静物のプロンプト');
   await page.click('#in-scene');
   check((await prompt()).includes('environmental still life') && (await prompt()).includes('lived-in room'), '空間アイテムの静物');
-  await page.click('#drawing button:text-is("上級")');
-  check((await prompt()).includes('kettle') && (await prompt()).includes('--ar 4:3'), 'デッサン用プリセット');
-  check((await page.textContent('#assignment')).includes('5時間'), '課題文が出る');
+  check((await page.locator('#drawing').count()) === 0, 'デッサン用プリセットはない');
+  await page.click('summary:has-text("置き方")');
+  await page.evaluate(() => {
+    setValue('style', '写実的');
+    setValue('palette', '自然な色');
+  });
+  await page.selectOption('#spurpose', 'デッサン用の見本');
+  check((await page.textContent('#assignment')).includes('課題'), '目的をデッサン用の見本にすると課題文が出る');
   check((await page.locator('#variants button').count()) === 2, 'カラーと白黒版が出る');
   await page.fill('#still-free', '青い陶器の鳥 / blue ceramic bird');
   check((await prompt()).includes('blue ceramic bird') && !(await prompt()).includes('青い'), '自由入力の英語を使う');

@@ -56,7 +56,7 @@ tests/smoke.mjs         動作確認テスト
 
 - **場所** … `placeGroups` に追加し、`js/landscape-prop-data.js` の `placeProps` に味付けの候補を書く。建造物なら `js/landscape-place-data.js` の `buildings` にグレードと範囲も書く。年代やエリアが限られる場所は `placeRules` に条件を書く
 - **味付け**（アイテム、小物・置物、設置物、動物、植物） … `props` に1行追加し、出したい場所の `placeProps` に名前を足す
-- **静物のモチーフ** … `motifs`。相性のよい組み合わせは `stillSets`、デッサンの課題は `drawingPresets`
+- **静物のモチーフ** … `motifs`。相性のよい組み合わせは `stillSets`
 - 年代・エリア・季節・グレードなどの「条件」の記号は、`js/landscape-place-data.js` と `js/landscape-prop-data.js` の冒頭のコメントを参照
 
 Claude の Artifact にも同じ内容を公開しています（空間ロケハン）。`css/landscape.css`、`landscape/index.html` の `<main>`、`js/landscape-*.js` を1つの HTML にまとめたもので、こちらを直したら Artifact も更新してください。
