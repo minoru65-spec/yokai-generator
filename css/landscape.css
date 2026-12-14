@@ -384,3 +384,50 @@ h3.gap {
     display: block;
   }
 }
+
+/* 各項目のパネルは ▶ で開閉する（初期状態は閉じる） */
+details.fold {
+  margin-top: 0;
+}
+details.fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+  color: var(--ink);
+  font-size: 1rem;
+  margin: -20px;
+  padding: 20px;
+  border-radius: 16px;
+}
+details.fold > summary::-webkit-details-marker {
+  display: none;
+}
+details.fold > summary::before {
+  content: '▶';
+  flex: none;
+  color: var(--accent);
+  width: 1em;
+  font-size: 0.8rem;
+}
+details.fold[open] > summary::before {
+  content: '▼';
+}
+details.fold > summary h2 {
+  margin: 0;
+}
+details.fold[open] > summary {
+  margin-bottom: -8px;
+}
+details.fold > summary:hover h2 {
+  color: var(--accent);
+}
+@media (max-width: 480px) {
+  details.fold > summary {
+    margin: -14px;
+    padding: 14px;
+  }
+  details.fold[open] > summary {
+    margin-bottom: -2px;
+  }
+}

@@ -60,8 +60,8 @@
               </div>
             </details>
           </div>
-          <div class="panel" data-still-only hidden>
-            <h2>モチーフ</h2>
+          <details class="panel fold" data-still-only hidden>
+            <summary><h2>モチーフ</h2></summary>
             <div class="actions">
               <button type="button" id="simple">シンプル（1点だけ）</button>
             </div>
@@ -72,15 +72,15 @@
             </div>
             <h3 class="gap">デッサン用プリセット</h3>
             <div id="drawing"></div>
-          </div>
-          <div class="panel" data-still-only hidden>
-            <h2>置き方</h2>
+          </details>
+          <details class="panel fold" data-still-only hidden>
+            <summary><h2>置き方</h2></summary>
             <div class="grid" id="still-setting"></div>
             <h3 class="gap">撮り方と光</h3>
             <div class="grid" id="still-camera"></div>
-          </div>
-          <div class="panel" data-scene-only>
-            <h2>舞台</h2>
+          </details>
+          <details class="panel fold" data-scene-only>
+            <summary><h2>舞台</h2></summary>
             <div class="grid" id="setting"></div>
             <div class="themes">
               <div class="caption" id="theme-label">世界観・ムード</div>
@@ -96,9 +96,9 @@
                 </button>
               </div>
             </div>
-          </div>
-          <div class="panel" data-scene-only>
-            <h2>味付け</h2>
+          </details>
+          <details class="panel fold" data-scene-only>
+            <summary><h2>味付け</h2></summary>
             <p class="muted">場所・年代・季節などに合う候補が出ます。全部で3つまでが目安です。</p>
             <div id="props"></div>
             <label class="inline"><input type="checkbox" id="all-props" />合わない候補もすべて表示</label>
@@ -106,9 +106,9 @@
               <label for="prop-free">自由に追加</label>
               <input type="text" id="prop-free" maxlength="80" placeholder="例：赤い糸電話 / red tin-can telephone" />
             </div>
-          </div>
-          <div class="panel">
-            <h2>画風とカラー</h2>
+          </details>
+          <details class="panel fold">
+            <summary><h2>画風とカラー</h2></summary>
             <h3>画風</h3>
             <p class="muted">仕上がりは「写真／絵画／イラスト・手描き／版画・印刷」に分かれています。</p>
             <div class="grid" id="finish"></div>
@@ -120,15 +120,15 @@
               <button type="button" data-palette="白黒" data-contrast="2">強い白黒</button>
               <button type="button" data-palette="ビビッドな特色風" data-contrast="2">蛍光ピンク × 濃紺</button>
             </div>
-          </div>
-          <div class="panel" data-scene-only>
-            <h2>カメラと光</h2>
+          </details>
+          <details class="panel fold" data-scene-only>
+            <summary><h2>カメラと光</h2></summary>
             <div class="grid" id="camera"></div>
-          </div>
-          <div class="panel">
-            <h2>用途と出力サイズ</h2>
+          </details>
+          <details class="panel fold">
+            <summary><h2>用途と出力サイズ</h2></summary>
             <div class="grid" id="layout"></div>
-          </div>
+          </details>
         </section>
         <section class="panel result" id="result" aria-label="構図とプロンプト">
           <h2 id="result-title">ロケーション</h2>
