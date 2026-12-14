@@ -628,7 +628,8 @@ const damages = [
   ['錆の筋', 'rust streaks running down the walls', 'e2-'],
   ['剥がれた塗装', 'peeling, flaking paint', ''],
   ['床や棚のほこり', 'dust settled on floors and shelves', 'in'],
-  ['舞っているほこり', 'dust particles floating in the air, visible in the light', 'in'],
+  ['光の中で舞うほこり', 'dust motes drifting and glittering in shafts of light streaming into the room', 'in'],
+  ['物と壁の間にたまったほこり', 'dust gathered in the narrow gaps between objects, fixtures and the walls', ''],
   ['隅にこびりついたほこり', 'grime and dust caked into the corners of the room', 'in'],
   ['蜘蛛の巣', 'cobwebs in the corners', ''],
   ['色褪せた壁', 'faded, sun-bleached walls', 'in'],
@@ -637,6 +638,9 @@ const damages = [
   ['床の染み', 'stains on the floor', 'in'],
   ['カビ', 'mold patches on the walls', 'in'],
   ['剥がれた壁紙', 'peeling wallpaper', 'e2- in'],
+  ['ガラスの拭き汚れ', 'streaky wipe marks and smudges on the glass', 'e2-'],
+  ['掃除の跡', 'visible cleaning marks such as mop streaks and swirl marks', ''],
+  ['油のしみ', 'greasy oil stains', ''],
 ];
 
 // 強さと割合 [日本語名, 英語]。先頭の「おまかせ」は空間の状態から決めます。
@@ -654,6 +658,8 @@ const damageLevels = {
     '割合',
     [
       ['おまかせ', ''],
+      ['目立たない', 'barely noticeable, blending into the surroundings'],
+      ['さりげなく', 'subtle and understated, noticed only on a closer look'],
       ['一部だけ', 'in just a few spots'],
       ['ところどころ', 'scattered across about half of the scene'],
       ['全体に', 'throughout the entire scene'],
