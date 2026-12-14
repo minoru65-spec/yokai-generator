@@ -637,6 +637,9 @@ const damages = [
   ['床の染み', 'stains on the floor', 'in'],
   ['カビ', 'mold patches on the walls', 'in'],
   ['剥がれた壁紙', 'peeling wallpaper', 'e2- in'],
+  ['ガラスの拭き汚れ', 'streaky wipe marks and smudges on the glass', 'e2-'],
+  ['掃除の跡', 'visible cleaning marks such as mop streaks and swirl marks', ''],
+  ['油のしみ', 'greasy oil stains', ''],
 ];
 
 // 強さと割合 [日本語名, 英語]。先頭の「おまかせ」は空間の状態から決めます。
@@ -654,6 +657,8 @@ const damageLevels = {
     '割合',
     [
       ['おまかせ', ''],
+      ['目立たない', 'barely noticeable, blending into the surroundings'],
+      ['さりげなく', 'subtle and understated, noticed only on a closer look'],
       ['一部だけ', 'in just a few spots'],
       ['ところどころ', 'scattered across about half of the scene'],
       ['全体に', 'throughout the entire scene'],

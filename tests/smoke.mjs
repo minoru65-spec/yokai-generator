@@ -304,15 +304,20 @@ console.log('空間ロケハン (landscape/index.html)');
     $('damage-strength').selectedIndex = 1;
     update();
     const chosenOne = $('prompt').value.includes('cobwebs in the corners') && $('prompt').value.includes('faint, subtle');
+    damageChecks.get('ガラスの拭き汚れ').checked = true;
+    $('damage-ratio').value = 'さりげなく';
+    update();
+    const subtle = $('prompt').value.includes('wipe marks') && $('prompt').value.includes('noticed only on a closer look');
     $('damage-mode').value = 'none';
     setConditions([]);
     setValue('view', '指定なし');
     update();
-    return { inside, strong, chosenOne, off: !$('prompt').value.includes('signs of litter') };
+    return { inside, strong, chosenOne, subtle, off: !$('prompt').value.includes('signs of litter') };
   });
   check(dirt.inside, 'おまかせのごみ・汚れは内観では屋内の候補だけ');
   check(dirt.strong, '廃墟ではおまかせで強く全体に');
   check(dirt.chosenOne, 'ごみ・汚れを自分で選び、強さを変えられる');
+  check(dirt.subtle, 'ガラスの拭き汚れと「さりげなく」を選べる');
   check(dirt.off, 'なしにするとごみ・汚れは入らない');
 
   // 静物とデッサン
