@@ -629,6 +629,7 @@ const damages = [
   ['剥がれた塗装', 'peeling, flaking paint', ''],
   ['床や棚のほこり', 'dust settled on floors and shelves', 'in'],
   ['光の中で舞うほこり', 'dust motes drifting and glittering in shafts of light streaming into the room', 'in'],
+  ['物と壁の間にたまったほこり', 'dust gathered in the narrow gaps between objects, fixtures and the walls', ''],
   ['隅にこびりついたほこり', 'grime and dust caked into the corners of the room', 'in'],
   ['蜘蛛の巣', 'cobwebs in the corners', ''],
   ['色褪せた壁', 'faded, sun-bleached walls', 'in'],
