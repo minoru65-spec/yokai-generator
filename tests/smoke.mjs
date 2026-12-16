@@ -288,7 +288,7 @@ console.log('空間ロケハン (landscape/index.html)');
 
   // 新しい場所
   const places = await page.evaluate(() => {
-    setValue('place', '地下倉庫');
+    setValue('place', '地下倉庫（個室）');
     setValue('weather', '雨');
     update();
     const cellar = propContext().inside === true && !$('prompt').value.includes('ripples');
@@ -298,6 +298,15 @@ console.log('空間ロケハン (landscape/index.html)');
     update();
     return { cellar, groups: ['倉庫・工事現場', '海・水辺', '山・森', '田園・公園'].every((name) => groups.includes(name)) };
   });
+  const neon = await page.evaluate(() => {
+    setValue('lsource', 'ネオン');
+    render();
+    const ok = $('prompt').value.includes('colorful neon glow') && document.querySelectorAll('#lsource optgroup').length === 4;
+    setValue('lsource', '指定なし');
+    render();
+    return ok;
+  });
+  check(neon, '光源を分類つきで選べる');
   check(places.cellar, '地下倉庫は屋内として扱い、天候を入れない');
   check(places.groups, '場所の分類（倉庫・工事現場／海・水辺／山・森／田園・公園）がある');
 

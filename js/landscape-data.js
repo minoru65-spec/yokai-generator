@@ -220,7 +220,8 @@ const placeGroups = [
   [
     '倉庫・工事現場',
     [
-      ['地下倉庫', 'bare, desolate underground storage room with concrete walls and pillars'],
+      ['地下倉庫（オープン）', 'bare, desolate open-plan underground storage hall with rows of concrete pillars'],
+      ['地下倉庫（個室）', 'small bare underground storage room enclosed by concrete walls and a heavy steel door'],
       ['建設中の高層階（鉄骨むき出し）', 'upper floor of a high-rise under construction, exposed steel beams and open sides high above the city'],
       ['建設中のフロア（窓だけ）', 'empty unfinished floor of a high-rise, bare concrete with nothing but window openings'],
       ['採石場', 'stone quarry with terraced rock faces and gravel tracks'],
@@ -299,8 +300,53 @@ const angleGroups = [
   ],
 ];
 
+// 光源の種類（分類つき）。4番目は年代の条件で、まるっと生成で使います。
+const lightGroups = [
+  ['', [['指定なし', '', '']]],
+  [
+    '自然の光',
+    [
+      ['太陽の光', 'natural sunlight as the main light source', '太陽の光を主な光源にする'],
+      ['木漏れ日', 'dappled sunlight filtering through leaves', '葉の間から木漏れ日がこぼれる'],
+      ['差し込む光の筋', 'shafts of light streaming in through openings', '開口部から光の筋が差し込む'],
+      ['月明かり', 'cool moonlight', '青白い月明かりで照らす'],
+      ['焚き火', 'warm flickering campfire light', '焚き火の揺らめく暖かい光で照らす'],
+    ],
+  ],
+  [
+    '炎・ランプ',
+    [
+      ['ろうそく', 'warm candlelight', 'ろうそくの暖かい光で照らす'],
+      ['オイルランプ', 'glowing oil lamps', 'オイルランプの柔らかな光で照らす'],
+      ['ガス灯', 'soft greenish gaslight', 'ガス灯のやや緑がかった光で照らす', 'e2-3'],
+    ],
+  ],
+  [
+    '電灯',
+    [
+      ['裸電球', 'warm tungsten light from bare bulbs', '裸電球の暖かい光で照らす', 'e3-'],
+      ['蛍光灯', 'cold, slightly greenish fluorescent tube lighting', '蛍光灯の冷たく少し緑がかった光で照らす', 'e4-'],
+      ['ナトリウム灯', 'orange sodium-vapor street lighting', 'オレンジ色のナトリウム灯で照らす', 'e4-7'],
+      ['LED（白）', 'crisp cool-white LED lighting', '白く澄んだLEDの光で照らす', 'e7-'],
+      ['間接照明', 'soft indirect lighting bouncing off walls and ceiling', '壁や天井に反射させた柔らかい間接照明で照らす', 'e4-'],
+      ['懐中電灯', 'narrow flashlight beam cutting through darkness', '懐中電灯の細い光が暗がりを照らす', 'e3-'],
+      ['スポットライト', 'dramatic spotlight beam', '舞台のようなスポットライトを当てる', 'e3-'],
+    ],
+  ],
+  [
+    '色のある光',
+    [
+      ['ネオン', 'colorful neon glow', 'カラフルなネオンの光で照らす', 'e3-'],
+      ['看板・画面の光', 'glow from illuminated signs and screens', '看板や画面の光がぼんやり照らす', 'e6-'],
+      ['赤い非常灯', 'dim red emergency lighting', '薄暗い赤い非常灯で照らす', 'e4-'],
+      ['ブラックライト', 'ultraviolet black light glow', 'ブラックライトの紫色の光で照らす', 'e5-'],
+      ['車のヘッドライト', 'headlight beams sweeping across the scene', '車のヘッドライトの光が差す', 'e3-'],
+    ],
+  ],
+];
+
 // 分類つきの項目と分類の一覧。画面でプルダウンに見出しを付けるのに使います。
-const optionGroups = { place: placeGroups, angle: angleGroups, style: styleGroups, palette: paletteGroups };
+const optionGroups = { place: placeGroups, angle: angleGroups, lsource: lightGroups, style: styleGroups, palette: paletteGroups };
 
 // 各項目は [画面の見出し, 表示するパネル, 選択肢の一覧] です。
 // 選択肢の先頭が初期値です。各選択肢は [日本語の表示名, 英語プロンプト, 日本語の説明, ...補足] の並びです。
@@ -601,6 +647,8 @@ const fields = {
       ['拡散光', 'soft diffuse lighting', '全体を柔らかな拡散光で照らす'],
     ],
   ],
+  // 光源の種類。分類は lightGroups にあります。光の方向と組み合わせて使います。
+  lsource: ['光源', 'camera', lightGroups.flatMap(([, options]) => options)],
   use: [
     '用途',
     'layout',
