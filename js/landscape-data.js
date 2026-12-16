@@ -213,15 +213,45 @@ const placeGroups = [
       ['広場', 'public square'],
       ['都会', 'urban cityscape with dense buildings and busy streets'],
       ['交差点', 'street intersection with several converging roads'],
+      ['橋の上', 'on top of a bridge, looking along its deck and railings'],
+      ['橋の下', 'underneath a bridge, its underside and supports overhead'],
     ],
   ],
   [
-    '自然・田園',
+    '倉庫・工事現場',
+    [
+      ['地下倉庫', 'bare, desolate underground storage room with concrete walls and pillars'],
+      ['建設中の高層階（鉄骨むき出し）', 'upper floor of a high-rise under construction, exposed steel beams and open sides high above the city'],
+      ['建設中のフロア（窓だけ）', 'empty unfinished floor of a high-rise, bare concrete with nothing but window openings'],
+      ['採石場', 'stone quarry with terraced rock faces and gravel tracks'],
+    ],
+  ],
+  [
+    '海・水辺',
     [
       ['海岸', 'coastal landscape'],
+      ['遠浅の海', 'shallow sea stretching far out over a gently sloping seabed'],
+      ['大海原', 'vast open ocean stretching to the horizon'],
+      ['無人島', 'uninhabited island'],
+      ['崖（海）', 'sheer sea cliff above crashing waves'],
+    ],
+  ],
+  [
+    '山・森',
+    [
       ['山岳', 'mountain landscape'],
+      ['崖（山）', 'sheer mountain cliff face'],
+      ['滝', 'waterfall plunging into a rocky pool'],
+      ['森', 'forest of tall trees'],
+      ['密林', 'dense tropical jungle'],
+    ],
+  ],
+  [
+    '田園・公園',
+    [
       ['田園風景', 'rural landscape of cultivated fields and farm lanes'],
       ['田舎', 'rural settlement with scattered homes and small roads'],
+      ['公園', 'public park with paths, lawns and trees'],
     ],
   ],
   [

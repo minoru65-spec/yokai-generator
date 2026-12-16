@@ -286,6 +286,21 @@ console.log('空間ロケハン (landscape/index.html)');
   check(extra.frame, '画面比率は独立した項目にある');
   check(extra.noTilt, 'カメラの角度はカメラアングルにまとめた');
 
+  // 新しい場所
+  const places = await page.evaluate(() => {
+    setValue('place', '地下倉庫');
+    setValue('weather', '雨');
+    update();
+    const cellar = propContext().inside === true && !$('prompt').value.includes('ripples');
+    const groups = placeGroups.map(([name]) => name);
+    setValue('weather', '指定なし');
+    setValue('place', '指定なし');
+    update();
+    return { cellar, groups: ['倉庫・工事現場', '海・水辺', '山・森', '田園・公園'].every((name) => groups.includes(name)) };
+  });
+  check(places.cellar, '地下倉庫は屋内として扱い、天候を入れない');
+  check(places.groups, '場所の分類（倉庫・工事現場／海・水辺／山・森／田園・公園）がある');
+
   // ごみ・汚れ・ダメージ
   const dirt = await page.evaluate(() => {
     setValue('place', '喫茶店');

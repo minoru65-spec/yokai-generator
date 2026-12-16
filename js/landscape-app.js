@@ -232,7 +232,10 @@ function areasOf(place, view, context) {
 
 function insideOf(place, view, area) {
   if (isVehicle(place)) return true;
-  if (!buildings[place]) return place === NONE ? null : false;
+  if (!buildings[place]) {
+    if (has(placeRules[place], 'indoor')) return true;
+    return place === NONE || has(placeRules[place], 'semi') ? null : false;
+  }
   if (view === '内観') return has(area[2], 'open') ? null : true;
   if (view === 'エントランス') return has(area[2], 'hall') ? null : false;
   return view === '外観' ? false : null;
@@ -638,8 +641,9 @@ function buildScene(viewName, area, series) {
   const conditions = conditionList();
   const vacantWithExtras = hasExtras && conditions.some((option) => option[1].startsWith('vacant,'));
   const inVehicle = isVehicle(place[0]);
-  const inRoom = view === '内観' && !has(area[2], 'open');
-  const noWindow = inRoom && has(area[2], 'nowin');
+  const indoorPlace = !building && has(placeRules[place[0]], 'indoor');
+  const inRoom = (view === '内観' && !has(area[2], 'open')) || indoorPlace;
+  const noWindow = inRoom && (has(area[2], 'nowin') || has(placeRules[place[0]], 'nowin'));
   const conditionParts = [];
   for (const [name, en, ja] of conditions) {
     if (hasExtras && name === '無人') conditionParts.push(['quiet setting, traces of recent use', '使われた痕跡が残る、静かな空間']);
@@ -1015,8 +1019,8 @@ function choose(key, names) {
 }
 const namesOf = (key) => allFields[key][2].map((option) => option[0]);
 
-const busyPlaces = ['駅', '商店街', '港', '高架下の市場', '広場', '都会', '交差点', '百貨店', '食堂・酒場'];
-const ruralPlaces = ['海岸', '山岳', '田園風景', '田舎'];
+const busyPlaces = ['駅', '商店街', '港', '高架下の市場', '広場', '都会', '交差点', '百貨店', '食堂・酒場', '公園', '橋の上'];
+const ruralPlaces = ['海岸', '山岳', '田園風景', '田舎', '遠浅の海', '大海原', '無人島', '崖（海）', '崖（山）', '滝', '森', '密林'];
 const hotRegions = ['東南アジア', '南アジア', '中東', 'アフリカ'];
 
 function choosePlace(scope) {
@@ -1121,8 +1125,9 @@ function wholeScene(scope) {
   const seasonLocked = isLocked('season') ? chosen('season')[0] : '';
   const weathers = ['晴れ', '晴れ', '曇り', '霧'];
   if (!polar) weathers.push('雨上がり', '雨');
-  if (polar || (!hotRegions.includes(region) && (!seasonLocked || ['冬', NONE].includes(seasonLocked)))) weathers.push('降雪');
-  choose('weather', has(area[2], 'nowin') ? [NONE] : weathers);
+  if (polar || (place !== '密林' && !hotRegions.includes(region) && (!seasonLocked || ['冬', NONE].includes(seasonLocked)))) weathers.push('降雪');
+  const noWin = has(area[2], 'nowin') || has(placeRules[place], 'nowin');
+  choose('weather', noWin ? [NONE] : weathers);
   const snow = chosen('weather')[0] === '降雪';
   choose('season', snow ? ['冬'] : hotRegions.includes(region) ? ['春', '夏', '秋'] : ['春', '夏', '秋', '冬']);
   choose('time', namesOf('time').slice(1));
@@ -1137,7 +1142,7 @@ function wholeScene(scope) {
     conditions.push('無人', '緊張感');
     if (!rural && !isVehicle(place)) conditions.push('廃墟');
     if (!rural && !isVehicle(place) && !polar) conditions.push('植物に覆われた');
-    if (place === '山岳') conditions.push('雲海', '雲海');
+    if (['山岳', '崖（山）'].includes(place)) conditions.push('雲海', '雲海');
     if (rural || (building && chosen('grade')[0] === '高級')) conditions.push('壮大');
   }
   if (!isLocked('condition')) setConditions(pickConditions(rural ? conditions.filter((name) => name !== '老朽化') : conditions));
@@ -1151,6 +1156,17 @@ function wholeScene(scope) {
     田園風景: [NONE, '山', '川'],
     田舎: [NONE, '山', '川'],
     旅館: [NONE, '山', '川'],
+    遠浅の海: ['海'],
+    大海原: ['海'],
+    無人島: ['海'],
+    '崖（海）': ['海'],
+    '崖（山）': ['山', cold ? '雪山' : '川'],
+    滝: ['滝'],
+    森: [NONE, '川', '滝'],
+    密林: [NONE, '川', '滝'],
+    公園: [NONE],
+    橋の上: [NONE, '川', '海'],
+    橋の下: ['川', NONE],
   };
   choose('nature', room ? [NONE] : natures[place] || [NONE]);
 
@@ -1177,7 +1193,7 @@ function wholeScene(scope) {
   choose('focus', ['全体にピント', '全体にピント', '全体にピント', '手前をぼかす']);
   choose('effect', ['なし', 'なし', 'なし', '周辺減光']);
   const soft = ['曇り', '霧', '雨', '降雪'].includes(chosen('weather')[0]) && !night;
-  choose('light', soft ? ['拡散光'] : has(area[2], 'nowin') ? ['上から', '拡散光'] : ['左から', '右から', '逆光', '拡散光']);
+  choose('light', soft ? ['拡散光'] : noWin ? ['上から', '拡散光'] : ['左から', '右から', '逆光', '拡散光']);
   choose('use', ['背景単体']);
   if (!isLocked('space')) select.space.selectedIndex = useSpaces[select.use.selectedIndex];
   chooseProps();
