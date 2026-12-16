@@ -618,7 +618,7 @@ function gradeText(place, view, area, conditions, context) {
 function buildScene(viewName, area, series) {
   const values = Object.fromEntries(Object.keys(fields).filter((key) => key !== 'condition').map((key) => [key, chosen(key)]));
   const { era, region, place, time, weather, season, nature, extras, style, palette, contrast } = values;
-  const { detail, lens, angle, facing, focus, effect, light, use, space, ratio, resolution } = values;
+  const { lsource, detail, lens, angle, facing, focus, effect, light, use, space, ratio, resolution } = values;
   const building = buildings[place[0]];
   const context = baseContext();
   const view = building && viewText[viewName] ? viewName : '';
@@ -758,6 +758,7 @@ function buildScene(viewName, area, series) {
           focus[1],
           !monoFringing && effect[1],
           light[1],
+          lsource[1],
           compositionEn,
           extrasEn,
           ending,
@@ -787,7 +788,7 @@ function buildScene(viewName, area, series) {
             [finish.paletteJa, finish.contrastJa, detailJa].filter(Boolean).join('。') +
             '。' +
             (isPhoto ? photoText.ja : ''),
-          [viewpoint[2], facingUsed[2], lens[2], focus[2], !monoFringing && effect[2], light[2]].filter(Boolean).join('。') + '。',
+          [viewpoint[2], facingUsed[2], lens[2], focus[2], !monoFringing && effect[2], light[2], lsource[2]].filter(Boolean).join('。') + '。',
           compositionJa + extrasJa + '読める文字やロゴは描かないでください。',
           sizeJa,
         ]
@@ -827,7 +828,7 @@ function buildStill(monochrome) {
   const isPhoto = photoStyles.includes(style[0]);
   const short = $('short').checked;
   const details = ['sgrade', 'ssurface', 'sback'].map((key) => value[key]);
-  const camera = ['sshot', 'sfacing', 'slight', 'sshadow', 'sfocus'].map((key) => value[key]).filter((option) => option[1]);
+  const camera = ['sshot', 'sfacing', 'slight', 'ssource', 'sshadow', 'sfocus'].map((key) => value[key]).filter((option) => option[1]);
   const subjectEn = subjects.length > 1 ? subjects.slice(0, -1).join(', ') + ' and ' + subjects.at(-1) : subjects[0];
   const inScene = value.spurpose[0] === '空間アイテム';
   const only = inScene
@@ -1194,6 +1195,13 @@ function wholeScene(scope) {
   choose('effect', ['なし', 'なし', 'なし', '周辺減光']);
   const soft = ['曇り', '霧', '雨', '降雪'].includes(chosen('weather')[0]) && !night;
   choose('light', soft ? ['拡散光'] : noWin ? ['上から', '拡散光'] : ['左から', '右から', '逆光', '拡散光']);
+  // 光源。多くは指定なしにし、時間帯と屋内外に合うものをときどき選びます。
+  const lightOk = (name) => fits(fields.lsource[2].find((option) => option[0] === name)[3] || '', { era });
+  const sources = [NONE, NONE, NONE];
+  if (night) sources.push(...(room ? ['裸電球', '蛍光灯', 'ろうそく'] : ['月明かり', 'ナトリウム灯', 'ネオン', 'ガス灯']));
+  else if (room) sources.push(...(noWin ? ['裸電球', '蛍光灯', '懐中電灯'] : ['差し込む光の筋', '裸電球', '間接照明']));
+  else sources.push(...(['森', '密林', '公園'].includes(place) ? ['木漏れ日'] : ['太陽の光']));
+  choose('lsource', sources.filter(lightOk));
   choose('use', ['背景単体']);
   if (!isLocked('space')) select.space.selectedIndex = useSpaces[select.use.selectedIndex];
   chooseProps();
@@ -1220,6 +1228,7 @@ function wholeStill() {
   choose('sback', inScene ? ['部屋の中', '店の中', '窓辺', '屋外'] : ['無地のグレー', '無地の白', '黒', 'グラデーション', '土壁', '窓辺']);
   const window = chosen('sback')[0] === '窓辺';
   choose('slight', window ? ['窓からの光'] : ['左上から1灯', '右上から1灯', '拡散光', '窓からの光']);
+  choose('ssource', [NONE, NONE, NONE, 'ろうそく', '裸電球', '太陽の光']);
   choose('sshadow', chosen('slight')[0] === '拡散光' ? ['柔らかい影'] : ['柔らかい影', '柔らかい影', '長く伸びる影']);
   choose('sshot', ['斜め上から', '斜め上から', '正面']);
   choose('sfacing', [NONE, NONE, '正面', '斜め前']);

@@ -600,6 +600,8 @@ const stillFields = {
       ['背面', 'main object seen from behind', '主役を背面（後ろ側）から見る'],
     ],
   ],
+  // 光源の種類（風景と同じ一覧）。
+  ssource: ['光源（静物）', 'still-camera', lightGroups.flatMap(([, options]) => options)],
   slight: [
     '光',
     'still-camera',
