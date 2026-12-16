@@ -288,7 +288,7 @@ console.log('空間ロケハン (landscape/index.html)');
 
   // 新しい場所
   const places = await page.evaluate(() => {
-    setValue('place', '地下倉庫');
+    setValue('place', '地下倉庫（個室）');
     setValue('weather', '雨');
     update();
     const cellar = propContext().inside === true && !$('prompt').value.includes('ripples');

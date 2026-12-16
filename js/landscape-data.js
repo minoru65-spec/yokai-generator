@@ -220,7 +220,8 @@ const placeGroups = [
   [
     '倉庫・工事現場',
     [
-      ['地下倉庫', 'bare, desolate underground storage room with concrete walls and pillars'],
+      ['地下倉庫（オープン）', 'bare, desolate open-plan underground storage hall with rows of concrete pillars'],
+      ['地下倉庫（個室）', 'small bare underground storage room enclosed by concrete walls and a heavy steel door'],
       ['建設中の高層階（鉄骨むき出し）', 'upper floor of a high-rise under construction, exposed steel beams and open sides high above the city'],
       ['建設中のフロア（窓だけ）', 'empty unfinished floor of a high-rise, bare concrete with nothing but window openings'],
       ['採石場', 'stone quarry with terraced rock faces and gravel tracks'],
