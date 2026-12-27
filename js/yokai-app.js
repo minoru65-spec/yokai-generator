@@ -28,12 +28,13 @@ const valueFields = [
   'quality',
   'no',
   'background',
+  'sheetBackground',
   'bodySize',
   'detailLevel',
   'shot',
   'extra',
 ];
-const toggleFields = ['styleRaw', 'tile', 'useMidjourney'];
+const toggleFields = ['styleRaw', 'tile', 'useMidjourney', 'characterSheet'];
 const defaultSettings = Object.fromEntries([
   ...valueFields.map((key) => [key, $(key).value]),
   ...toggleFields.map((key) => [key, $(key).checked]),
@@ -104,6 +105,7 @@ const modes = {
     note: '選択項目を定型英語に組み立てたプロンプトです。パラメーターは付けないので、縦横比などはHiggsfieldの画面で選んでください。',
   },
 };
+let beforeSheet = null; // 設定シートをオンにする前の Midjourney 設定
 let mode = 'chat',
   favoritesOnly = false,
   history = [];
@@ -160,6 +162,7 @@ function getState() {
 }
 
 function applySettings(settings) {
+  beforeSheet = null;
   for (const key of valueFields) $(key).value = settings[key] ?? defaultSettings[key];
   for (const key of toggleFields) $(key).checked = settings[key] ?? defaultSettings[key];
   if ($('shot').selectedIndex === -1) $('shot').value = defaultSettings.shot;
@@ -212,7 +215,7 @@ function params(s) {
     allowed.stop && s.stop !== '' && '--stop ' + s.stop,
     allowed.no && s.no && '--no ' + s.no,
     s.styleRaw && allowed.raw,
-    s.tile && s.shot !== sheetShot && '--tile',
+    s.tile && !s.characterSheet && s.shot !== sheetShot && '--tile',
     '--v ' + s.model,
   ]
     .filter(Boolean)
@@ -259,8 +262,11 @@ function prompts(s) {
     ja: v.custom || v.selected,
     en: v.custom || definitions[i].options.find((x) => x.ja === v.selected)?.en || '',
   }));
-  const sheet = s.shot === sheetShot;
-  const background = backgrounds[s.background] || (sheet ? backgrounds.white : null);
+  const fullSheet = s.characterSheet; // 「キャラクター設定シート」ボタン。構図と通常の背景より優先する
+  const sheet = !fullSheet && s.shot === sheetShot;
+  const background = fullSheet
+    ? sheetBackgrounds[s.sheetBackground]
+    : backgrounds[s.background] || (sheet ? backgrounds.white : null);
   const parameterText = params(s);
   const scale =
     bodyScales[[...$('bodySize').options].findIndex((option) => option.value === s.bodySize)];
@@ -281,7 +287,17 @@ function prompts(s) {
   const style = Object.hasOwn(visualStyles, values[6].ja) ? visualStyles[values[6].ja] : null;
   const shotIndex = [...$('shot').options].findIndex((o) => o.value === s.shot);
   let shot = shots[shotIndex] || shots[0];
-  if (sheet)
+  if (fullSheet)
+    shot = [
+      'wide landscape sheet of six separate views of the same single creature',
+      'top row: ' + sheetViews.body.map(([, en]) => en).join(', '),
+      'bottom row: ' + sheetViews.face.map(([, en]) => en).join(', '),
+      'identical anatomy, proportions, colors and materials in every view',
+      'full-body views at the same scale from head to toe',
+      'neutral upright pose, neutral expression, eye-level camera with minimal perspective distortion',
+      'evenly spaced without overlap or cropping, no props, no text',
+    ].join(', ');
+  else if (sheet)
     shot =
       'full-body character turnaround sheet, matching front, side and back views at the same scale, no props, no text';
   else if (background && shotIndex === 0) shot = 'full-body portrait';
@@ -292,16 +308,24 @@ function prompts(s) {
     : '独創的でスーパーリアルな妖怪を1体';
   const imageDetails = style
     ? style.chat + '、' + style.detail
-    : '超写実的な実写表現、物理的な質感、自然な照明';
+    : '超写実的な実写表現、物理的な質感、' + (fullSheet ? '均一な照明' : '自然な照明');
   const styleDetails = style
     ? 'intricate surface detail'
-    : 'hyperreal live-action photography, physically convincing materials, intricate surface detail, natural cinematic lighting';
+    : 'hyperreal live-action photography, physically convincing materials, intricate surface detail' +
+      (fullSheet ? '' : ', natural cinematic lighting');
+  const viewNames = (views) => views.map(([ja]) => ja).join('、');
   const imageNotes = [
+    fullSheet
+      ? `同じ妖怪1体を、横長の1枚に次の6つの絵で並べたキャラクター設定シートにする。\n・上段：${viewNames(sheetViews.body)}（同じ縮尺で、頭から足先まで入れる）\n・下段：${viewNames(sheetViews.face)}（細部が分かる大きさ）\n・すべての絵で体の形、比率、色、材質を一致させる。\n・自然な直立姿勢、無表情、目線の高さのカメラ、均一な照明にする。\n・絵どうしを重ねたり、端で切ったりしない。小物と文字は描かない。`
+      : '',
     sheet
       ? '同じ妖怪の全身を正面・側面・背面から同じ縮尺で並べたキャラクターシートにする。小物と文字は描かない。'
       : '',
     background
-      ? '画像の背景：' + background[0] + '。風景は描かず、出現場所は設定の説明だけに使う。'
+      ? '画像の背景：' +
+        background[0] +
+        (fullSheet ? '。ほかの風景は描かず、' : '。風景は描かず、') +
+        '出現場所は設定の説明だけに使う。'
       : '',
     s.detailLevel ? '描写の精細さ：' + s.detailLevel + '相当の細部を描写する。' : '',
   ].filter(Boolean);
@@ -310,21 +334,22 @@ function prompts(s) {
     background ? '' : 'atmospheric environmental depth',
     shot,
     background?.[1],
+    fullSheet ? 'even neutral lighting across all views' : '',
     s.detailLevel ? s.detailLevel + '-level fine detail' : '',
   ]
     .filter(Boolean)
     .join(', ');
   // Midjourney簡易版とHiggsfield用で共通の英語本文。パラメーターはMidjourney簡易版にだけ付ける。
-  const base = `An original Japanese yokai, ${values[0].en || 'an unknown entity'}${values[1].en ? ' fused with the visual embodiment of ' + values[1].en : ''}${animalNames.length ? ', with anatomy inspired by ' + animalNames.join(' and ') : ''}${scale ? ', ' + scale : ''}${values[2].en ? ', ' + values[2].en : ''}${values[3].en ? ', formed from ' + values[3].en : ''}${values[4].en ? ', anatomy visibly adapted for ' + values[4].en : ''}${!background && values[5].en ? ', encountered in a ' + values[5].en : ''}${values[6].en ? ', ' + values[6].en : ''}, coherent unfamiliar anatomy, distinctive silhouette, ${visualDetails}${s.extra ? ', ' + s.extra : ''}`;
+  const base = `${fullSheet ? 'Character reference sheet of one original Japanese yokai' : 'An original Japanese yokai'}, ${values[0].en || 'an unknown entity'}${values[1].en ? ' fused with the visual embodiment of ' + values[1].en : ''}${animalNames.length ? ', with anatomy inspired by ' + animalNames.join(' and ') : ''}${scale ? ', ' + scale : ''}${values[2].en ? ', ' + values[2].en : ''}${values[3].en ? ', formed from ' + values[3].en : ''}${values[4].en ? ', anatomy visibly adapted for ' + values[4].en : ''}${!background && values[5].en ? ', encountered in a ' + values[5].en : ''}${values[6].en ? ', ' + values[6].en : ''}, coherent unfamiliar anatomy, distinctive silhouette, ${visualDetails}${s.extra ? ', ' + s.extra : ''}`;
   return {
-    chat: `以下のイメージワードを融合させ、${design}創造してください。既存の妖怪や怪獣の安易な模倣は避け、単なるパーツの寄せ集めではなく、形態・素材・能力・生態が必然性を持って結び付く設計にしてください。\n\n${entries.join('\n')}\n${s.bodySize ? '体の大きさ：' + s.bodySize + '\n' : ''}構図：${sheet ? 'キャラクターシート' : background && shotIndex === 0 ? '全身像' : s.shot}\n${imageNotes.length ? imageNotes.join('\n') + '\n' : ''}${s.extra ? '追加指示：' + s.extra + '\n' : ''}\n【出力形式】\n1. 妖怪の名称（読み方・由来）\n2. 身体構造・体格・特徴的シルエット\n3. 材質・表面のディテール・色彩\n4. 生態・行動・能力の仕組み・弱点\n5. 出現環境・伝承・目撃時の状況\n6. 画像生成AI用英語プロンプト（1段落、${imageDetails}、構図を明記。画像内の文字は不要）\n7. 英語プロンプトの日本語訳\n\n英語プロンプトには --ar などのパラメーターを付けないでください。`,
+    chat: `以下のイメージワードを融合させ、${design}創造してください。既存の妖怪や怪獣の安易な模倣は避け、単なるパーツの寄せ集めではなく、形態・素材・能力・生態が必然性を持って結び付く設計にしてください。\n\n${entries.join('\n')}\n${s.bodySize ? '体の大きさ：' + s.bodySize + '\n' : ''}構図：${fullSheet ? 'キャラクター設定シート（全身3方向と顔3方向）' : sheet ? 'キャラクターシート' : background && shotIndex === 0 ? '全身像' : s.shot}\n${imageNotes.length ? imageNotes.join('\n') + '\n' : ''}${s.extra ? '追加指示：' + s.extra + '\n' : ''}\n【出力形式】\n1. 妖怪の名称（読み方・由来）\n2. 身体構造・体格・特徴的シルエット\n3. 材質・表面のディテール・色彩\n4. 生態・行動・能力の仕組み・弱点\n5. 出現環境・伝承・目撃時の状況\n6. 画像生成AI用英語プロンプト（1段落、${imageDetails}、構図を明記。画像内の文字は不要）\n7. 英語プロンプトの日本語訳\n\n英語プロンプトには --ar などのパラメーターを付けないでください。`,
     hf: base,
     mj: base + (parameterText ? ' ' + parameterText : ''),
   };
 }
 function showPromptWarnings(s) {
   const messages = [];
-  const sheet = s.shot === sheetShot;
+  const sheet = s.characterSheet || s.shot === sheetShot;
   const isolated = sheet || !!s.background;
   const place = s.values[5];
   if (isolated && (place.custom || place.selected))
@@ -351,8 +376,15 @@ function showPromptWarnings(s) {
   warning.textContent = messages.join(' ');
   warning.hidden = messages.length === 0;
 }
+function showSheetSettings(on) {
+  $('sheetButton').setAttribute('aria-pressed', String(on));
+  $('sheetSettings').hidden = !on;
+  $('normalBackground').hidden = on;
+  $('shot').disabled = on;
+}
 function render() {
   const state = getState();
+  showSheetSettings(state.characterSheet);
   showSettingsWarnings(state);
   showPromptWarnings(state);
   const p = prompts(state);
@@ -386,7 +418,7 @@ function validRecord(r) {
     Array.isArray(s.values) &&
     [originalFieldCount, definitions.length].includes(s.values.length) &&
     s.values.every((v) => v && typeof v.selected === 'string' && typeof v.custom === 'string') &&
-    ['background', 'bodySize', 'detailLevel'].every(
+    ['background', 'sheetBackground', 'bodySize', 'detailLevel'].every(
       (key) =>
         s[key] === undefined || [...$(key).options].some((option) => option.value === s[key]),
     ) &&
@@ -483,6 +515,25 @@ $('random').onclick = () => {
   render();
   notice('新しい組み合わせを作成しました。');
 };
+$('sheetNote').textContent =
+  [...sheetViews.body, ...sheetViews.face].map(([ja]) => ja).join('／') +
+  ' を1枚に並べます。オンの間は「構図」を使わず、Midjourney設定は横長（16:9）・Chaos 0・Weird 0に切り替えます。もう一度押すと元に戻ります。';
+$('sheetButton').onclick = () => {
+  const on = !$('characterSheet').checked;
+  const keys = Object.keys(sheetMidjourney);
+  if (on) {
+    beforeSheet = Object.fromEntries(keys.map((key) => [key, $(key).value]));
+    for (const key of keys) $(key).value = sheetMidjourney[key];
+  } else {
+    // オンの間に手で変えた設定があれば、そのまま残す
+    if (beforeSheet && keys.every((key) => $(key).value === sheetMidjourney[key]))
+      for (const key of keys) $(key).value = beforeSheet[key];
+    beforeSheet = null;
+  }
+  $('characterSheet').checked = on;
+  render();
+  notice(on ? 'キャラクター設定シートをオンにしました。' : 'キャラクター設定シートをオフにしました。');
+};
 $('reset').onclick = () => {
   definitions.forEach((d, i) => {
     $('f' + i).value = '';
@@ -501,6 +552,8 @@ for (const key of [...valueFields, ...toggleFields]) {
         model: $('model').value,
         preset: $('preset').value,
         background: $('background').value,
+        characterSheet: $('characterSheet').checked,
+        sheetBackground: $('sheetBackground').value,
         useMidjourney: $('useMidjourney').checked,
         bodySize: $('bodySize').value,
         detailLevel: $('detailLevel').value,
@@ -511,6 +564,7 @@ for (const key of [...valueFields, ...toggleFields]) {
         'model',
         'preset',
         'background',
+        'sheetBackground',
         'bodySize',
         'detailLevel',
         'extra',

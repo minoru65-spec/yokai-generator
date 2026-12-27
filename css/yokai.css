@@ -137,6 +137,10 @@ button.primary {
   border-color: var(--accent);
   font-weight: bold;
 }
+button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
 .actions {
   display: flex;
   gap: 8px;
@@ -199,6 +203,18 @@ button.primary {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+}
+.settings[hidden] {
+  display: none;
+}
+.sheet-settings {
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+.sheet-settings > div {
+  grid-column: 1/-1;
 }
 .settings label {
   font-size: 13px;

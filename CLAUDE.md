@@ -46,6 +46,7 @@ tests/smoke.mjs         動作確認テスト
 - `materialFields` … 基本属性A／B、身体構造、材質・質感、特殊能力、出現場所、造形コンセプト（この順番はコードの番号 0〜6 に対応するので並べ替えない）
 - `animalMotifs` … 動物・昆虫A／B 共通
 - `visualStyles` … 画風（2Dアニメなど）。造形コンセプトの末尾に自動で並ぶ
+- `sheetViews`・`sheetBackgrounds` … 「キャラクター設定シート」ボタンで並べる絵と背景。背景は `index.html` の `#sheetBackground` と両方を直す
 - 同じ項目内で日本語の表示名が重複しないこと（選択の値として使っているため）
 - 体の大きさ・背景・構図・Midjourney のモデル／プリセットは、`index.html` の `<select>` の選択肢と `js/yokai-data.js` の両方を直す。データ側のコメントに対応関係を書いてある
 
