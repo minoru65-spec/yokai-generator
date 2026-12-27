@@ -299,8 +299,8 @@ const backgrounds = {
   yellow: ['無地の黄色い背景', 'plain solid yellow background'],
   black: ['無地の黒い背景', 'plain solid black background'],
 };
-// 構図「キャラクターシート」の表示名。index.html の #shot の選択肢と一致させます。
-const sheetShot = '背景なしのキャラクターシート';
+// 廃止した構図。これを使った履歴を復元するときは「キャラクター設定シート」に置き換えます。
+const retiredSheetShots = ['正面・側面の設定資料風', '背景なしのキャラクターシート'];
 
 // 「キャラクター設定シート」ボタンで1枚に並べる絵。[日本語, 英語]
 const sheetViews = {
@@ -359,7 +359,6 @@ const presets = {
     quality: '2',
     styleRaw: true,
     no: 'text, logo',
-    shot: '正面・側面の設定資料風',
   },
   standing: {
     ar: '9:16',
@@ -376,7 +375,7 @@ const presets = {
 const help = {
   model: '対応するパラメーターが変わります。例：V6.1ではStopを使えます。',
   preset:
-    '用途に合わせて撮影・生成設定をまとめて変更します。例：図鑑用は正面・側面の構図にします。',
+    '用途に合わせて撮影・生成設定をまとめて変更します。例：図鑑用は演出とばらつきを抑えます。',
   ar: '画像の横と縦の比率です。例：全身立ち絵は9:16。',
   stylize: '作風の強さを0〜1000で調整します。例：75で控えめに。',
   chaos: '候補のばらつきを0〜100で調整します。例：5で構図をそろえやすくします。',

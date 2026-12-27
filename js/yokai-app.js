@@ -187,7 +187,11 @@ function setState(s) {
     $('c' + i).value = v.custom;
     $('l' + i).checked = !!v.locked;
   });
-  applySettings(s);
+  applySettings(
+    retiredSheetShots.includes(s.shot) && !s.characterSheet
+      ? { ...s, characterSheet: true, sheetBackground: 'none' }
+      : s,
+  );
   render();
 }
 
@@ -215,7 +219,7 @@ function params(s) {
     allowed.stop && s.stop !== '' && '--stop ' + s.stop,
     allowed.no && s.no && '--no ' + s.no,
     s.styleRaw && allowed.raw,
-    s.tile && !s.characterSheet && s.shot !== sheetShot && '--tile',
+    s.tile && !s.characterSheet && '--tile',
     '--v ' + s.model,
   ]
     .filter(Boolean)
@@ -263,10 +267,9 @@ function prompts(s) {
     en: v.custom || definitions[i].options.find((x) => x.ja === v.selected)?.en || '',
   }));
   const fullSheet = s.characterSheet; // 「キャラクター設定シート」ボタン。構図と通常の背景より優先する
-  const sheet = !fullSheet && s.shot === sheetShot;
   const background = fullSheet
     ? sheetBackgrounds[s.sheetBackground]
-    : backgrounds[s.background] || (sheet ? backgrounds.white : null);
+    : backgrounds[s.background] || null;
   const parameterText = params(s);
   const scale =
     bodyScales[[...$('bodySize').options].findIndex((option) => option.value === s.bodySize)];
@@ -282,7 +285,6 @@ function prompts(s) {
     'extreme close-up of the head',
     'dramatic low-angle view conveying enormous scale',
     'distant eyewitness photograph',
-    'front and side creature reference views',
   ];
   const style = Object.hasOwn(visualStyles, values[6].ja) ? visualStyles[values[6].ja] : null;
   const shotIndex = [...$('shot').options].findIndex((o) => o.value === s.shot);
@@ -297,9 +299,6 @@ function prompts(s) {
       'neutral upright pose, neutral expression, eye-level camera with minimal perspective distortion',
       'evenly spaced without overlap or cropping, no props, no text',
     ].join(', ');
-  else if (sheet)
-    shot =
-      'full-body character turnaround sheet, matching front, side and back views at the same scale, no props, no text';
   else if (background && shotIndex === 0) shot = 'full-body portrait';
   else if (background && shotIndex === 2) shot = 'dramatic low-angle view';
   else if ((background || style) && shotIndex === 3) shot = 'distant viewpoint, eyewitness framing';
@@ -317,9 +316,6 @@ function prompts(s) {
   const imageNotes = [
     fullSheet
       ? `同じ妖怪1体を、横長の1枚に次の6つの絵で並べたキャラクター設定シートにする。\n・上段：${viewNames(sheetViews.body)}（同じ縮尺で、頭から足先まで入れる）\n・下段：${viewNames(sheetViews.face)}（細部が分かる大きさ）\n・すべての絵で体の形、比率、色、材質を一致させる。\n・自然な直立姿勢、無表情、目線の高さのカメラ、均一な照明にする。\n・絵どうしを重ねたり、端で切ったりしない。小物と文字は描かない。`
-      : '',
-    sheet
-      ? '同じ妖怪の全身を正面・側面・背面から同じ縮尺で並べたキャラクターシートにする。小物と文字は描かない。'
       : '',
     background
       ? '画像の背景：' +
@@ -342,20 +338,20 @@ function prompts(s) {
   // Midjourney簡易版とHiggsfield用で共通の英語本文。パラメーターはMidjourney簡易版にだけ付ける。
   const base = `${fullSheet ? 'Character reference sheet of one original Japanese yokai' : 'An original Japanese yokai'}, ${values[0].en || 'an unknown entity'}${values[1].en ? ' fused with the visual embodiment of ' + values[1].en : ''}${animalNames.length ? ', with anatomy inspired by ' + animalNames.join(' and ') : ''}${scale ? ', ' + scale : ''}${values[2].en ? ', ' + values[2].en : ''}${values[3].en ? ', formed from ' + values[3].en : ''}${values[4].en ? ', anatomy visibly adapted for ' + values[4].en : ''}${!background && values[5].en ? ', encountered in a ' + values[5].en : ''}${values[6].en ? ', ' + values[6].en : ''}, coherent unfamiliar anatomy, distinctive silhouette, ${visualDetails}${s.extra ? ', ' + s.extra : ''}`;
   return {
-    chat: `以下のイメージワードを融合させ、${design}創造してください。既存の妖怪や怪獣の安易な模倣は避け、単なるパーツの寄せ集めではなく、形態・素材・能力・生態が必然性を持って結び付く設計にしてください。\n\n${entries.join('\n')}\n${s.bodySize ? '体の大きさ：' + s.bodySize + '\n' : ''}構図：${fullSheet ? 'キャラクター設定シート（全身3方向と顔3方向）' : sheet ? 'キャラクターシート' : background && shotIndex === 0 ? '全身像' : s.shot}\n${imageNotes.length ? imageNotes.join('\n') + '\n' : ''}${s.extra ? '追加指示：' + s.extra + '\n' : ''}\n【出力形式】\n1. 妖怪の名称（読み方・由来）\n2. 身体構造・体格・特徴的シルエット\n3. 材質・表面のディテール・色彩\n4. 生態・行動・能力の仕組み・弱点\n5. 出現環境・伝承・目撃時の状況\n6. 画像生成AI用英語プロンプト（1段落、${imageDetails}、構図を明記。画像内の文字は不要）\n7. 英語プロンプトの日本語訳\n\n英語プロンプトには --ar などのパラメーターを付けないでください。`,
+    chat: `以下のイメージワードを融合させ、${design}創造してください。既存の妖怪や怪獣の安易な模倣は避け、単なるパーツの寄せ集めではなく、形態・素材・能力・生態が必然性を持って結び付く設計にしてください。\n\n${entries.join('\n')}\n${s.bodySize ? '体の大きさ：' + s.bodySize + '\n' : ''}構図：${fullSheet ? 'キャラクター設定シート（全身3方向と顔3方向）' : background && shotIndex === 0 ? '全身像' : s.shot}\n${imageNotes.length ? imageNotes.join('\n') + '\n' : ''}${s.extra ? '追加指示：' + s.extra + '\n' : ''}\n【出力形式】\n1. 妖怪の名称（読み方・由来）\n2. 身体構造・体格・特徴的シルエット\n3. 材質・表面のディテール・色彩\n4. 生態・行動・能力の仕組み・弱点\n5. 出現環境・伝承・目撃時の状況\n6. 画像生成AI用英語プロンプト（1段落、${imageDetails}、構図を明記。画像内の文字は不要）\n7. 英語プロンプトの日本語訳\n\n英語プロンプトには --ar などのパラメーターを付けないでください。`,
     hf: base,
     mj: base + (parameterText ? ' ' + parameterText : ''),
   };
 }
 function showPromptWarnings(s) {
   const messages = [];
-  const sheet = s.characterSheet || s.shot === sheetShot;
+  const sheet = s.characterSheet;
   const isolated = sheet || !!s.background;
   const place = s.values[5];
   if (isolated && (place.custom || place.selected))
     messages.push('背景指定を優先します。出現場所は画像に描きません。');
   if (mode === 'mj' && sheet && s.useMidjourney && s.tile)
-    messages.push('キャラクターシートを優先するため、Tileを省略します。');
+    messages.push('キャラクター設定シートを優先するため、Tileを省略します。');
   const freeText = [s.extra, ...s.values.map((value) => value.custom)];
   if (
     isolated &&
