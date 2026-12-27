@@ -302,6 +302,34 @@ const backgrounds = {
 // 構図「キャラクターシート」の表示名。index.html の #shot の選択肢と一致させます。
 const sheetShot = '背景なしのキャラクターシート';
 
+// 「キャラクター設定シート」ボタンで1枚に並べる絵。[日本語, 英語]
+const sheetViews = {
+  body: [
+    ['全身・正面', 'full-body front view'],
+    ['全身・横', 'full-body side profile view'],
+    ['全身・背中', 'full-body back view'],
+  ],
+  face: [
+    ['顔・正面', 'face front view'],
+    ['顔・斜め前', 'face three-quarter view'],
+    ['顔・横', 'face side profile view'],
+  ],
+};
+// 設定シートの背景。キーは index.html の #sheetBackground の value と一致させます。[日本語, 英語]
+const sheetBackgrounds = {
+  studio: [
+    '白いホリゾント（床と壁の境目がない白い背景）のスタジオ',
+    'seamless white cyclorama studio with no visible seam between floor and wall, faint contact shadows',
+  ],
+  cellar: [
+    '年季の入った何もない地下倉庫の一角',
+    'the corner of an old weathered underground storage cellar, completely empty, aged stained bare walls and worn floor, the same corner behind every view',
+  ],
+  none: ['背景なし', 'isolated figures with no scenery, no floor and no backdrop'],
+};
+// 設定シートをオンにしたときの Midjourney 設定。横長にし、絵ごとのばらつきを抑えます。
+const sheetMidjourney = { preset: '', ar: '16:9', chaos: '0', weird: '0' };
+
 // Midjourney のモデルごとに使えるパラメーター（公式ドキュメントの Version / Legacy Features / Raw / Weird に基づく）。
 // キーは index.html の #model の value と一致させます。
 const models = {
@@ -360,6 +388,7 @@ const help = {
   styleRaw: 'モデルの自動演出を抑えます。例：写実写真風にしたいときはオン。',
   tile: '端がつながる繰り返し模様を作ります。例：和柄の背景素材ならオン。',
   background: '画像の背景を指定します。例：黒で無地の黒背景。出現場所は妖怪の設定に残ります。',
+  sheetBackground: '設定シートの背景です。例：地下倉庫なら、すべての絵の後ろに同じ一角を描きます。',
   bodySize: '妖怪の実際の体格を指定します。例：手のひらサイズ（約10〜20 cm）。',
   detailLevel:
     '描写の精細さの目安です。例：8K相当の細部描写。画像のピクセル数は生成サービス側で調整してください。',

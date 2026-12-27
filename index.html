@@ -23,10 +23,22 @@
           </p>
           <div class="actions">
             <button id="random" class="primary">ランダムに組み合わせる</button
+            ><button id="sheetButton" type="button" aria-pressed="false">キャラクター設定シート</button
             ><button id="reset">初期設定に戻す</button>
+            <input id="characterSheet" type="checkbox" hidden />
+          </div>
+          <div class="settings sheet-settings" id="sheetSettings" hidden>
+            <label
+              >設定シートの背景<select id="sheetBackground">
+                <option value="studio">白いホリゾントのスタジオ</option>
+                <option value="cellar">年季の入った何もない地下倉庫の一角</option>
+                <option value="none">背景なし</option>
+              </select></label
+            >
+            <small id="sheetNote"></small>
           </div>
           <div class="fields" id="fields"></div>
-          <div class="settings section">
+          <div class="settings section" id="normalBackground">
             <label
               >出現場所の背景<select id="background">
                 <option value="">出現場所に合わせる</option>

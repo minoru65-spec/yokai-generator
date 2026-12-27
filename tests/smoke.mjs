@@ -90,6 +90,68 @@ console.log('妖怪ジェネレーター (index.html)');
     (await output()).startsWith('An original Japanese yokai') && (await output()).includes('--v 6.1'),
     'Midjourney簡易版プロンプト（パラメーター付き）',
   );
+
+  // キャラクター設定シート
+  const beforeSheet = await output();
+  await page.click('#sheetButton');
+  const sheetOptions = await page.evaluate(() => ({
+    values: [...document.getElementById('sheetBackground').options].map((o) => o.value),
+    keys: Object.keys(sheetBackgrounds),
+  }));
+  check(
+    sheetOptions.values.length === 3 && sheetOptions.values.join() === sheetOptions.keys.join(),
+    '設定シート: 背景は3択でデータと一致',
+  );
+  check(
+    (await page.isVisible('#sheetBackground')) && !(await page.isVisible('#background')),
+    '設定シート: 専用の背景だけが表示される',
+  );
+  const sheetMj = await output();
+  check(
+    ['full-body front view', 'full-body side profile view', 'full-body back view', 'face front view', 'face side profile view', 'white cyclorama', '--ar 16:9'].every((text) => sheetMj.includes(text)),
+    '設定シート: 全身と顔の各方向、スタジオ背景、横長の指定が入る',
+  );
+  await page.selectOption('#sheetBackground', 'cellar');
+  check((await output()).includes('underground storage cellar'), '設定シート: 地下倉庫の背景');
+  await page.selectOption('#sheetBackground', 'none');
+  await page.click('#chatTab');
+  const sheetChat = await output();
+  check(
+    ['全身・背中', '顔・横', '画像の背景：背景なし'].every((text) => sheetChat.includes(text)) && !sheetChat.includes('--ar 16'),
+    '設定シート: ChatGPT用の指示文',
+  );
+  await page.click('#save');
+  await page.click('#sheetButton');
+  await page.click('#mjTab');
+  check((await output()) === beforeSheet, '設定シート: オフで元のプロンプトに戻る');
+  await page.click('#history button:text-is("復元")');
+  check(
+    (await page.getAttribute('#sheetButton', 'aria-pressed')) === 'true' &&
+      (await page.inputValue('#sheetBackground')) === 'none',
+    '設定シート: 履歴から復元できる',
+  );
+  await page.evaluate(() => {
+    const preset = document.getElementById('preset');
+    preset.value = 'guide';
+    preset.dispatchEvent(new Event('input'));
+  });
+  check((await output()).startsWith('Character reference sheet'), '設定シート: プリセットを変えてもオンのまま');
+  await page.click('#reset');
+  check((await output()) === beforeSheet, '設定シート: 初期設定に戻すとオフになる');
+  // 設定シート追加前に保存した履歴も読める
+  const oldRecord = await page.evaluate(() => {
+    const state = getState();
+    delete state.characterSheet;
+    delete state.sheetBackground;
+    return validRecord({ id: 'old', date: new Date().toISOString(), favorite: false, state });
+  });
+  check(oldRecord, '以前の形式の履歴も読める');
+  await page.evaluate(() => {
+    history = [];
+    persist();
+    showHistory();
+  });
+
   let changed = false;
   for (let i = 0; i < 5 && !changed; i++) {
     await page.click('#random');
