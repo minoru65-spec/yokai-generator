@@ -45,7 +45,7 @@ console.log('妖怪ジェネレーター (index.html)');
       .map((o) => o.value)
       .filter(Boolean),
     shots: [...document.getElementById('shot').options].map((o) => o.value),
-    sheetShot,
+    retiredSheetShots,
     helpMissing: Object.keys(help).filter((id) => !document.getElementById(id)),
   }));
   for (const [label, options] of data.fields) {
@@ -69,7 +69,10 @@ console.log('妖怪ジェネレーター (index.html)');
     data.presetValues.every((v) => data.presetKeys.includes(v)),
     'プリセット: 選択肢がすべてデータにある',
   );
-  check(data.shots.includes(data.sheetShot), '構図: キャラクターシートの選択肢がある');
+  check(
+    data.shots.length === 4 && !data.shots.some((shot) => data.retiredSheetShots.includes(shot)),
+    '構図: 設定シートと重なる選択肢がない',
+  );
   check(data.helpMissing.length === 0, '説明: 対応する入力欄がある ' + data.helpMissing.join(','));
 
   const output = () => page.inputValue('#output');
@@ -146,6 +149,16 @@ console.log('妖怪ジェネレーター (index.html)');
     return validRecord({ id: 'old', date: new Date().toISOString(), favorite: false, state });
   });
   check(oldRecord, '以前の形式の履歴も読める');
+  const retired = await page.evaluate(() =>
+    retiredSheetShots.every((shot) => {
+      const state = { ...getState(), shot, characterSheet: undefined, sheetBackground: undefined };
+      const valid = validRecord({ id: 'old', date: new Date().toISOString(), favorite: false, state });
+      setState(state);
+      return valid && getState().characterSheet && getState().sheetBackground === 'none';
+    }),
+  );
+  check(retired, '廃止した構図の履歴は設定シートとして復元する');
+  await page.click('#reset');
   await page.evaluate(() => {
     history = [];
     persist();
