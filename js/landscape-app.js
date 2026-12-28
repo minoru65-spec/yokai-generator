@@ -301,7 +301,8 @@ for (const category of Object.keys(props)) {
   details.append(summary, grid);
   line.append(modeInput, itemInput, makeLock('prop:' + category, category));
   row.append(caption, line, details);
-  $('props').append(row);
+  // 建造物は場所と一緒に決めるものなので、「舞台」に置きます。
+  $(category === '建造物' ? 'structure' : 'props').append(row);
   propRows[category] = { modeInput, itemInput, details, extra, item: null };
   modeInput.addEventListener('change', () => {
     const state = propRows[category];
@@ -332,12 +333,15 @@ function suitable(category) {
   const dead = conditions.some((name) => deadConditions.includes(name));
   const tight = has(chosen('area')[2], 'tight');
   const living = category === '動物' || category === '植物';
-  return words(placeProps[chosen('place')[0]])
+  const place = chosen('place')[0];
+  const noWindow = has(chosen('area')[2], 'nowin') || has(placeRules[place], 'nowin');
+  return words((category === '建造物' ? placeStructures : placeProps)[place])
     .map((name) => propByName.get(name))
     .filter((item) => item.category === category && fits(item.rule, context))
     .filter((item) => !(living && context.region === '極地' && !has(item.rule, 'r極地')))
     .filter((item) => !(dead && has(item.rule, 'fresh')))
-    .filter((item) => !(tight && category === '設置物' && !/(^| )a[^a-z]/.test(item.rule)))
+    .filter((item) => !(noWindow && has(item.rule, 'win')))
+    .filter((item) => !(tight && ['建造物', '設置物'].includes(category) && !/(^| )a[^a-z]/.test(item.rule)))
     .filter(() => !(conditions.includes('炎上') && living))
     .filter(() => !(conditions.includes('水没') && ['アイテム', '小物・置物'].includes(category)));
 }
