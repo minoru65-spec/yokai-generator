@@ -24,6 +24,7 @@ definitions.slice(0, 2).forEach((d) => {
 const $ = (id) => document.getElementById(id),
   storageKey = 'yokai-generator-history-v1';
 const numberFields = ['stylize', 'chaos', 'weird', 'seed', 'stop'];
+const turnFields = ['turnaround', 'turnModel', 'turnResolution', 'turnThreat'];
 const valueFields = [
   'model',
   'preset',
@@ -33,6 +34,7 @@ const valueFields = [
   'no',
   'background',
   'sheetBackground',
+  ...turnFields,
   'bodySize',
   'detailLevel',
   'shot',
@@ -314,6 +316,23 @@ function showSettingsWarnings(s) {
   $('settings').disabled = !s.useMidjourney;
 }
 
+const usesTurnaround = (s) => s.characterSheet && s.turnaround === 'on';
+
+// 360°ターンアラウンド動画の英語プロンプト。
+function turnaroundPrompt(s, creature, details) {
+  const fine = s.detailLevel ? `, ${s.detailLevel}-level fine detail` : '';
+  return [
+    `A ${turnaround.seconds}-second vertical ${turnaround.ratio} character turnaround video of one original Japanese yokai, ${creature}, ${details}${fine}.`,
+    'Match the attached character reference sheet exactly in anatomy, proportions, colors and materials; show only one creature, never the sheet layout.',
+    `Setting: ${turnaround.backgrounds[s.sheetBackground]}. The creature stands on a round white motorized turntable.`,
+    'Camera: locked-off eye-level full-body shot, the whole creature and the turntable stay in frame from head to toe, no cuts, no zoom, no camera movement.',
+    '0-7 seconds: starting from the front view, the turntable makes exactly one smooth full 360-degree rotation at constant speed, showing the front, side, back and other side. The creature keeps a neutral upright pose and neutral expression and does not step or turn by itself; only its heavy, ragged breathing moves it, the chest and shoulders heaving visibly.',
+    '7-8 seconds: the turntable stops with the creature facing the camera again, still breathing heavily.',
+    `8-10 seconds: its face shifts into a threatening expression: ${s.turnThreat || turnaround.threat}.`,
+    'The anatomy stays identical from every angle. Silent video: no voice, no music, no sound effects. No text, no props, no other characters.',
+  ].join('\n');
+}
+
 function prompts(s) {
   const values = s.values.map((v, i) => ({
     ja: v.custom || v.selected,
@@ -389,10 +408,12 @@ function prompts(s) {
     .filter(Boolean)
     .join(', ');
   // Midjourney簡易版とHiggsfield用で共通の英語本文。パラメーターはMidjourney簡易版にだけ付ける。
-  const base = `${fullSheet ? 'Character reference sheet of one original Japanese yokai' : 'An original Japanese yokai'}, ${values[0].en || 'an unknown entity'}${values[1].en ? ' fused with the visual embodiment of ' + values[1].en : ''}${animalNames.length ? ', with anatomy inspired by ' + animalNames.join(' and ') : ''}${scale ? ', ' + scale : ''}${values[2].en ? ', ' + values[2].en : ''}${values[3].en ? ', formed from ' + values[3].en : ''}${values[4].en ? ', anatomy visibly adapted for ' + values[4].en : ''}${!background && values[5].en ? ', encountered in a ' + values[5].en : ''}${values[6].en ? ', ' + values[6].en : ''}, coherent unfamiliar anatomy, distinctive silhouette, ${visualDetails}${s.extra ? ', ' + s.extra : ''}`;
+  const creature = `${values[0].en || 'an unknown entity'}${values[1].en ? ' fused with the visual embodiment of ' + values[1].en : ''}${animalNames.length ? ', with anatomy inspired by ' + animalNames.join(' and ') : ''}${scale ? ', ' + scale : ''}${values[2].en ? ', ' + values[2].en : ''}${values[3].en ? ', formed from ' + values[3].en : ''}${values[4].en ? ', anatomy visibly adapted for ' + values[4].en : ''}${!background && values[5].en ? ', encountered in a ' + values[5].en : ''}${values[6].en ? ', ' + values[6].en : ''}, coherent unfamiliar anatomy, distinctive silhouette`;
+  const extra = s.extra ? ', ' + s.extra : '';
+  const base = `${fullSheet ? 'Character reference sheet of one original Japanese yokai' : 'An original Japanese yokai'}, ${creature}, ${visualDetails}${extra}`;
   return {
     chat: `以下のイメージワードを融合させ、${design}創造してください。既存の妖怪や怪獣の安易な模倣は避け、単なるパーツの寄せ集めではなく、形態・素材・能力・生態が必然性を持って結び付く設計にしてください。\n\n${entries.join('\n')}\n${s.bodySize ? '体の大きさ：' + s.bodySize + '\n' : ''}構図：${fullSheet ? 'キャラクター設定シート（全身3方向と顔3方向）' : background && shotIndex === 0 ? '全身像' : s.shot}\n${imageNotes.length ? imageNotes.join('\n') + '\n' : ''}${s.extra ? '追加指示：' + s.extra + '\n' : ''}\n【出力形式】\n1. 妖怪の名称（読み方・由来）\n2. 身体構造・体格・特徴的シルエット\n3. 材質・表面のディテール・色彩\n4. 生態・行動・能力の仕組み・弱点\n5. 出現環境・伝承・目撃時の状況\n6. 画像生成AI用英語プロンプト（1段落、${imageDetails}、構図を明記。画像内の文字は不要）\n7. 英語プロンプトの日本語訳\n\n英語プロンプトには --ar などのパラメーターを付けないでください。`,
-    hf: base,
+    hf: usesTurnaround(s) ? turnaroundPrompt(s, creature, styleDetails + extra) : base,
     mj: base + (parameterText ? ' ' + parameterText : ''),
   };
 }
@@ -416,6 +437,8 @@ function showPromptWarnings(s) {
   ) {
     messages.push('自由入力の背景指定が、選択した背景と競合していないか確認してください。');
   }
+  if (usesTurnaround(s) && mode !== 'hf')
+    messages.push('360°ターンアラウンドの指示文は「Higgsfield用」タブに出ます。');
   if (freeText.some((value) => /(^|\s)--[a-z]/i.test(value))) {
     messages.push(
       '自由入力にMidjourneyのパラメーターらしき記述があります。設定欄との重複や競合を確認してください。',
@@ -431,14 +454,37 @@ function showSheetSettings(on) {
   $('normalBackground').hidden = on;
   $('shot').disabled = on;
 }
+// 選んだモデルが対応しない画質は選べないようにする
+function showTurnSettings() {
+  const model = turnaround.models[$('turnModel').value];
+  for (const option of $('turnResolution').options)
+    option.disabled = !model.resolutions.includes(option.value);
+  if (!model.resolutions.includes($('turnResolution').value))
+    $('turnResolution').value = model.resolutions[0];
+  $('turnSettings').hidden = $('turnaround').value !== 'on';
+  $('turnNote').textContent =
+    `Higgsfieldの画面で選ぶ設定：${model.name}／${$('turnResolution').value}／${turnaround.seconds}秒／${turnaround.ratio}／` +
+    (model.silent
+      ? '音声オフ。'
+      : '音声オフの設定は確認できていないため、音が付いたら書き出し後に消してください。') +
+    '先に「使用しない」で設定シートの画像を作り、参照画像（Reference）として付けてください。';
+}
 function render() {
+  showTurnSettings();
   const state = getState();
   showSheetSettings(state.characterSheet);
   showSettingsWarnings(state);
   showPromptWarnings(state);
   const p = prompts(state);
   $('output').value = p[mode];
-  const info = modes[mode];
+  const info =
+    mode === 'hf' && usesTurnaround(state)
+      ? {
+          name: 'Higgsfield',
+          url: turnaround.url,
+          note: '360°ターンアラウンド動画の指示文です。モデル・画質・秒数・縦横比・音声は、Higgsfieldの画面で選んでください。',
+        }
+      : modes[mode];
   for (const key of Object.keys(modes))
     $(key + 'Tab').setAttribute('aria-selected', String(mode === key));
   $('modeNote').textContent = info.note;
@@ -467,11 +513,20 @@ function validRecord(r) {
     Array.isArray(s.values) &&
     [originalFieldCount, definitions.length].includes(s.values.length) &&
     s.values.every((v) => v && typeof v.selected === 'string' && typeof v.custom === 'string') &&
-    ['background', 'sheetBackground', 'bodySize', 'detailLevel'].every(
+    [
+      'background',
+      'sheetBackground',
+      'turnaround',
+      'turnModel',
+      'turnResolution',
+      'bodySize',
+      'detailLevel',
+    ].every(
       (key) =>
         s[key] === undefined || [...$(key).options].some((option) => option.value === s[key]),
     ) &&
     ['shot', 'extra'].every((key) => typeof s[key] === 'string') &&
+    (s.turnThreat === undefined || typeof s.turnThreat === 'string') &&
     [...$('ar').options].some((option) => option.value === s.ar) &&
     (s.model === undefined || (typeof s.model === 'string' && Object.hasOwn(models, s.model))) &&
     (s.preset === undefined || s.preset === '' || Object.hasOwn(presets, s.preset)) &&
@@ -605,6 +660,7 @@ for (const key of [...valueFields, ...toggleFields]) {
         background: $('background').value,
         characterSheet: $('characterSheet').checked,
         sheetBackground: $('sheetBackground').value,
+        ...Object.fromEntries(turnFields.map((name) => [name, $(name).value])),
         useMidjourney: $('useMidjourney').checked,
         bodySize: $('bodySize').value,
         detailLevel: $('detailLevel').value,
@@ -616,6 +672,7 @@ for (const key of [...valueFields, ...toggleFields]) {
         'preset',
         'background',
         'sheetBackground',
+        ...turnFields,
         'bodySize',
         'detailLevel',
         'extra',
@@ -624,6 +681,7 @@ for (const key of [...valueFields, ...toggleFields]) {
     ) {
       $('preset').value = '';
     }
+    if (key === 'turnaround' && $('turnaround').value === 'on') mode = 'hf';
     render();
   });
 }

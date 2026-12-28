@@ -335,6 +335,30 @@ const sheetBackgrounds = {
 // 設定シートをオンにしたときの Midjourney 設定。横長にし、絵ごとのばらつきを抑えます。
 const sheetMidjourney = { preset: '', ar: '16:9', chaos: '0', weird: '0' };
 
+// Higgsfield用の動画「360°ターンアラウンド」。
+const turnaround = {
+  seconds: 10,
+  ratio: '3:4',
+  url: 'https://higgsfield.ai/ai/video',
+  // 動画モデル。キーは index.html の #turnModel の value と一致させます。
+  // resolutions は選べる画質、silent は画面で音声をオフにできるか（2026-12-29 に Higgsfield のモデル一覧で確認）。
+  models: {
+    happywan: { name: 'HappyWAN', resolutions: ['480p', '720p'], silent: true },
+    seedance: { name: 'Seedance 2.0 Mini', resolutions: ['480p', '720p'], silent: true },
+    muse: { name: 'Muse Video 2.0', resolutions: ['720p'], silent: false },
+  },
+  // 背景。キーは sheetBackgrounds と一致させます。
+  backgrounds: {
+    studio: 'seamless white cyclorama studio, no visible seam between floor and wall, soft even lighting',
+    cellar:
+      'the corner of an old weathered underground storage cellar, completely empty, aged stained bare walls and worn floor, even neutral lighting',
+    none: 'plain empty light gray backdrop with no scenery, even neutral lighting',
+  },
+  // 1周した後の威嚇の表情（「威嚇の表情」が空欄のとき）
+  threat:
+    'the brow drops hard and the eyes lock onto the lens in a wide unblinking glare, pupils tightening; the nostrils flare, the upper lip peels back and the jaw opens wide to bare teeth, fangs and gums; the skin around the nose and eyes creases, the neck tendons strain, the shoulders rise and the head pushes slightly toward the camera; it holds this menacing snarl, trembling with tension, until the last frame. If the creature lacks any of these features, show the same threat through its own anatomy',
+};
+
 // Midjourney のモデルごとに使えるパラメーター（公式ドキュメントの Version / Legacy Features / Raw / Weird に基づく）。
 // キーは index.html の #model の value と一致させます。
 const models = {
@@ -393,6 +417,12 @@ const help = {
   tile: '端がつながる繰り返し模様を作ります。例：和柄の背景素材ならオン。',
   background: '画像の背景を指定します。例：黒で無地の黒背景。出現場所は妖怪の設定に残ります。',
   sheetBackground: '設定シートの背景です。例：地下倉庫なら、すべての絵の後ろに同じ一角を描きます。',
+  turnaround:
+    '設定シートの妖怪が回転台で1周する動画の指示文を、Higgsfield用タブに出します。例：「使用する」で3:4・10秒・音なしの動画。',
+  turnModel: 'Higgsfieldで使う動画モデルです。例：Muse Video 2.0は720pだけに対応します。',
+  turnResolution: '動画の画質です。例：試し撮りは480p、仕上げは720p。',
+  turnThreat:
+    '1周した後の表情を自由に書けます。例：口を耳まで裂き、舌を垂らしてにらむ。空欄なら標準の威嚇を使います。',
   bodySize: '妖怪の実際の体格を指定します。例：手のひらサイズ（約10〜20 cm）。',
   detailLevel:
     '描写の精細さの目安です。例：8K相当の細部描写。画像のピクセル数は生成サービス側で調整してください。',

@@ -174,6 +174,50 @@ console.log('妖怪ジェネレーター (index.html)');
     ['全身・背中', '顔・横', '画像の背景：背景なし'].every((text) => sheetChat.includes(text)) && !sheetChat.includes('--ar 16'),
     '設定シート: ChatGPT用の指示文',
   );
+  // 360°ターンアラウンド
+  check(!(await page.isVisible('#turnSettings')), 'ターンアラウンド: 初期値は「使用しない」');
+  await page.click('#hfTab');
+  const sheetHf = await output();
+  await page.click('#chatTab');
+  await page.selectOption('#turnaround', 'on');
+  const turn = await output();
+  check(
+    ['10-second vertical 3:4', 'white motorized turntable', '360-degree rotation', 'ragged breathing', 'bare teeth', 'Silent video'].every((text) => turn.includes(text)) && !turn.includes('--'),
+    'ターンアラウンド: Higgsfield用に動画の指示文が出る',
+  );
+  await page.selectOption('#turnResolution', '480p');
+  await page.selectOption('#turnModel', 'muse');
+  check(
+    (await page.inputValue('#turnResolution')) === '720p' && (await page.textContent('#turnNote')).includes('Muse Video 2.0／720p／10秒／3:4'),
+    'ターンアラウンド: Museでは720pだけになる',
+  );
+  await page.fill('#turnThreat', '舌を垂らしてにらむ');
+  check(
+    (await output()).includes('舌を垂らしてにらむ') && !(await output()).includes('bare teeth'),
+    'ターンアラウンド: 威嚇の表情を自由に書ける',
+  );
+  const turnData = await page.evaluate(() => {
+    const values = (id) => [...document.getElementById(id).options].map((o) => o.value).join();
+    const saved = getState();
+    const valid = validRecord({ id: 't', date: new Date().toISOString(), favorite: false, state: saved });
+    $('reset').onclick();
+    const cleared = getState().turnaround === '' && getState().turnThreat === '';
+    setState(saved);
+    return {
+      keys:
+        values('turnModel') === Object.keys(turnaround.models).join() &&
+        Object.keys(turnaround.backgrounds).join() === Object.keys(sheetBackgrounds).join(),
+      restored: valid && cleared && getState().turnModel === 'muse' && getState().turnaround === 'on',
+    };
+  });
+  check(turnData.keys, 'ターンアラウンド: モデルと背景がデータと一致');
+  check(turnData.restored, 'ターンアラウンド: 設定を保存・復元できる');
+  await page.selectOption('#turnaround', '');
+  check((await output()) === sheetHf, 'ターンアラウンド: 使用しないと設定シートのプロンプトに戻る');
+  // 後の確認のために初期状態の設定シートへ戻す
+  await page.click('#reset');
+  await page.click('#sheetButton');
+  await page.selectOption('#sheetBackground', 'none');
   await page.click('#save');
   await page.click('#sheetButton');
   await page.click('#mjTab');
@@ -197,6 +241,7 @@ console.log('妖怪ジェネレーター (index.html)');
     const state = getState();
     delete state.characterSheet;
     delete state.sheetBackground;
+    for (const key of turnFields) delete state[key];
     return validRecord({ id: 'old', date: new Date().toISOString(), favorite: false, state });
   });
   check(oldRecord, '以前の形式の履歴も読める');
