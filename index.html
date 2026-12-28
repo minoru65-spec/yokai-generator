@@ -36,6 +36,34 @@
               </select></label
             >
             <small id="sheetNote"></small>
+            <label
+              >360°ターンアラウンド（Higgsfield用の動画）<select id="turnaround">
+                <option value="">使用しない</option>
+                <option value="on">使用する</option>
+              </select></label
+            >
+            <div class="settings" id="turnSettings" hidden>
+              <label
+                >動画モデル<select id="turnModel">
+                  <option value="happywan">HappyWAN</option>
+                  <option value="seedance">Seedance 2.0 Mini</option>
+                  <option value="muse">Muse Video 2.0</option>
+                </select></label
+              >
+              <label
+                >画質<select id="turnResolution">
+                  <option>480p</option>
+                  <option selected>720p</option>
+                </select></label
+              >
+              <label class="wide"
+                >威嚇の表情（任意）<input
+                  id="turnThreat"
+                  type="text"
+                  placeholder="空欄なら標準の威嚇：牙をむき、にらみつける"
+              /></label>
+              <small id="turnNote"></small>
+            </div>
           </div>
           <div class="fields" id="fields"></div>
           <div class="settings section" id="normalBackground">

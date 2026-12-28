@@ -48,6 +48,7 @@ tests/smoke.mjs         動作確認テスト
 - `animalMotifs` … 動物・昆虫A／B 共通
 - `visualStyles` … 画風（2Dアニメなど）。造形コンセプトの末尾に自動で並ぶ
 - `sheetViews`・`sheetBackgrounds` … 「キャラクター設定シート」ボタンで並べる絵と背景。背景は `index.html` の `#sheetBackground` と両方を直す
+- `turnaround` … 設定シートのときだけ選べる「360°ターンアラウンド」（Higgsfield 用の動画）のモデル・画質・背景・威嚇の表情。モデルは `index.html` の `#turnModel` と両方を直す
 - 同じ項目内で日本語の表示名が重複しないこと（選択の値として使っているため）
 - 体の大きさ・背景・構図・Midjourney のモデル／プリセットは、`index.html` の `<select>` の選択肢と `js/yokai-data.js` の両方を直す。データ側のコメントに対応関係を書いてある
 
