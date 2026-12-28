@@ -94,6 +94,57 @@ console.log('妖怪ジェネレーター (index.html)');
     'Midjourney簡易版プロンプト（パラメーター付き）',
   );
 
+  // 材質・質感の複数選択
+  await page.click('#f3 summary');
+  for (const name of ['ひび割れた岩', '溶岩', '溶解質']) await page.check(`#f3 input[value="${name}"]`);
+  check(
+    (await output()).includes('formed from cracked rock, glowing molten lava and half-dissolved melting matter'),
+    '材質・質感: 複数選択が英語プロンプトに入る',
+  );
+  await page.click('#chatTab');
+  check((await output()).includes('材質・質感：ひび割れた岩、溶岩、溶解質'), '材質・質感: 複数選択がChatGPT用に入る');
+  await page.click('#mjTab');
+  const materials = await page.evaluate(() => {
+    const saved = getState();
+    $('reset').onclick();
+    const cleared = getState().values[3].selected === '';
+    setState(saved);
+    const restored = getState().values[3].selected === 'ひび割れた岩、溶岩、溶解質';
+    saved.values[3].selected = '錆鉄'; // 1つだけ選べたころの履歴
+    setState(saved);
+    const old = getState().values[3].selected === '錆鉄' && $('output').value.includes('formed from rusted iron,');
+    $('l3').checked = true;
+    for (let i = 0; i < 20; i++) $('random').onclick();
+    const locked = getState().values[3].selected === '錆鉄';
+    $('l3').checked = false;
+    let most = 0;
+    for (let i = 0; i < 60; i++) {
+      $('random').onclick();
+      most = Math.max(most, getState().values[3].selected.split('、').length);
+    }
+    $('reset').onclick();
+    return {
+      cleared,
+      restored,
+      old,
+      locked,
+      random: most === 2,
+      names: materialFields.filter((f) => f.multiple).every((f) => f.options.every(([ja]) => !ja.includes('、'))),
+    };
+  });
+  check(materials.cleared && materials.restored, '材質・質感: 複数選択を消去・復元できる');
+  check(materials.old, '材質・質感: 1つだけ選んだ以前の履歴も復元できる');
+  check(materials.locked && materials.random, '材質・質感: 固定が効き、ランダムでは1〜2個を選ぶ');
+  const styleText = await page.evaluate(() => {
+    setSelected(6, '2Dアニメ');
+    render();
+    const ok = $('output').value.includes(visualStyles['2Dアニメ'].en);
+    $('reset').onclick();
+    return ok;
+  });
+  check(styleText, '造形コンセプト: 画風の英語がそのまま入る');
+  check(materials.names, '複数選択の項目: 日本語名に「、」がない');
+
   // キャラクター設定シート
   const beforeSheet = await output();
   await page.click('#sheetButton');
