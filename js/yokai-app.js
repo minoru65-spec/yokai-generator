@@ -5,7 +5,11 @@
 const originalFieldCount = 7; // 動物・昆虫より前にある素材項目の数
 const toOptions = (pairs) => pairs.map(([ja, en]) => ({ ja, en }));
 const definitions = [
-  ...materialFields.map(({ label, options }) => ({ label, options: toOptions(options) })),
+  ...materialFields.map(({ label, multiple, options }) => ({
+    label,
+    multiple,
+    options: toOptions(options),
+  })),
   { label: '動物・昆虫A', options: toOptions(animalMotifs) },
   { label: '動物・昆虫B', options: toOptions(animalMotifs) },
 ];
@@ -113,14 +117,61 @@ try {
   const data = JSON.parse(localStorage.getItem(storageKey) || '[]');
   if (Array.isArray(data)) history = data.filter(validRecord).slice(0, 300);
 } catch (e) {}
+// 複数選択の項目は、選んだ名前を「、」でつないだ1つの文字列として扱う（履歴の保存形式を変えないため）。
+const separator = '、';
+const chosenOptions = (d, selected) => {
+  const names = d.multiple ? selected.split(separator) : [selected];
+  return d.options.filter((o) => names.includes(o.ja));
+};
+const joinEnglish = (words) =>
+  words.length > 1 ? words.slice(0, -1).join(', ') + ' and ' + words.at(-1) : words[0] || '';
+const checkboxes = (i) => [...$('f' + i).querySelectorAll('input')];
+function getSelected(i) {
+  if (!definitions[i].multiple) return $('f' + i).value;
+  return checkboxes(i)
+    .filter((box) => box.checked)
+    .map((box) => box.value)
+    .join(separator);
+}
+function setSelected(i, selected) {
+  const names = chosenOptions(definitions[i], selected).map((o) => o.ja);
+  if (!definitions[i].multiple) {
+    $('f' + i).value = names[0] || '';
+    return;
+  }
+  for (const box of checkboxes(i)) box.checked = names.includes(box.value);
+  showSelected(i);
+}
+function showSelected(i) {
+  $('f' + i).querySelector('summary').textContent = getSelected(i) || '指定なし（複数選択できます）';
+}
+function multiSelect(d, i) {
+  const details = document.createElement('details');
+  details.className = 'multi';
+  const list = document.createElement('div');
+  list.className = 'multi-list';
+  list.setAttribute('role', 'group');
+  list.setAttribute('aria-label', d.label);
+  for (const o of d.options) {
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.value = o.ja;
+    label.append(box, ' ' + o.ja);
+    list.append(label);
+  }
+  details.append(document.createElement('summary'), list);
+  details.addEventListener('input', () => showSelected(i));
+  return details;
+}
 const fields = $('fields');
 definitions.forEach((d, i) => {
   const div = document.createElement('div');
   div.className = 'field';
   const label = document.createElement('div');
   label.className = 'label';
-  const title = document.createElement('label');
-  title.htmlFor = 'f' + i;
+  const title = document.createElement(d.multiple ? 'span' : 'label');
+  if (!d.multiple) title.htmlFor = 'f' + i;
   title.textContent = d.label;
   label.append(title);
   const lock = document.createElement('label');
@@ -130,11 +181,12 @@ definitions.forEach((d, i) => {
   check.id = 'l' + i;
   lock.append(check, ' 固定');
   label.append(lock);
-  const sel = document.createElement('select');
+  const sel = d.multiple ? multiSelect(d, i) : document.createElement('select');
   sel.id = 'f' + i;
-  sel.add(new Option('指定なし', ''));
-  d.options.forEach((o) => sel.add(new Option(o.ja, o.ja)));
-  sel.value = ''; // 初期値は「指定なし」
+  if (!d.multiple) {
+    sel.add(new Option('指定なし', ''));
+    d.options.forEach((o) => sel.add(new Option(o.ja, o.ja)));
+  }
   const custom = document.createElement('input');
   custom.type = 'text';
   custom.id = 'c' + i;
@@ -142,6 +194,7 @@ definitions.forEach((d, i) => {
   custom.setAttribute('aria-label', d.label + ' 自由入力');
   div.append(label, sel, custom);
   (i < originalFieldCount ? fields : $('animalFields')).append(div);
+  setSelected(i, ''); // 初期値は「指定なし」
   [sel, custom].forEach((e) => e.addEventListener('input', render));
 });
 function getState() {
@@ -153,7 +206,7 @@ function getState() {
   for (const key of toggleFields) settings[key] = $(key).checked;
   return {
     values: definitions.map((d, i) => ({
-      selected: $('f' + i).value,
+      selected: getSelected(i),
       custom: $('c' + i).value.trim(),
       locked: $('l' + i).checked,
     })),
@@ -183,7 +236,7 @@ function setState(s) {
   }
   definitions.forEach((d, i) => {
     const v = values[i];
-    $('f' + i).value = d.options.some((x) => x.ja === v.selected) ? v.selected : '';
+    setSelected(i, v.selected);
     $('c' + i).value = v.custom;
     $('l' + i).checked = !!v.locked;
   });
@@ -264,7 +317,7 @@ function showSettingsWarnings(s) {
 function prompts(s) {
   const values = s.values.map((v, i) => ({
     ja: v.custom || v.selected,
-    en: v.custom || definitions[i].options.find((x) => x.ja === v.selected)?.en || '',
+    en: v.custom || joinEnglish(chosenOptions(definitions[i], v.selected).map((o) => o.en)),
   }));
   const fullSheet = s.characterSheet; // 「キャラクター設定シート」ボタン。構図と通常の背景より優先する
   const background = fullSheet
@@ -504,7 +557,9 @@ function file(name, data, type) {
 $('random').onclick = () => {
   definitions.forEach((d, i) => {
     if (!$('l' + i).checked) {
-      $('f' + i).value = d.options[Math.floor(Math.random() * d.options.length)].ja;
+      const pick = () => d.options[Math.floor(Math.random() * d.options.length)].ja;
+      // 複数選択の項目は1〜2個を選ぶ
+      setSelected(i, d.multiple && Math.random() < 0.5 ? pick() + separator + pick() : pick());
       $('c' + i).value = '';
     }
   });
@@ -532,7 +587,7 @@ $('sheetButton').onclick = () => {
 };
 $('reset').onclick = () => {
   definitions.forEach((d, i) => {
-    $('f' + i).value = '';
+    setSelected(i, '');
     $('c' + i).value = '';
     $('l' + i).checked = false;
   });

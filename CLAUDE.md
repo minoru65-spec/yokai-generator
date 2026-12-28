@@ -44,6 +44,7 @@ tests/smoke.mjs         動作確認テスト
 `js/yokai-data.js` の該当項目に `['日本語の表示名', 'English prompt text']` を1行追加するだけです。
 
 - `materialFields` … 基本属性A／B、身体構造、材質・質感、特殊能力、出現場所、造形コンセプト（この順番はコードの番号 0〜6 に対応するので並べ替えない）
+- `multiple: true` を付けた項目（材質・質感）は複数選択になる。履歴には「、」でつないで保存するので、日本語名に「、」を使わない
 - `animalMotifs` … 動物・昆虫A／B 共通
 - `visualStyles` … 画風（2Dアニメなど）。造形コンセプトの末尾に自動で並ぶ
 - `sheetViews`・`sheetBackgrounds` … 「キャラクター設定シート」ボタンで並べる絵と背景。背景は `index.html` の `#sheetBackground` と両方を直す

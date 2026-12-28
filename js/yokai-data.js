@@ -81,6 +81,7 @@ const animalMotifs = [
 ];
 
 // 素材の項目。並び順は画面の並び順と、プロンプト組み立て時の番号（0〜6）に対応します。
+// multiple: true の項目は複数選択になります（選択肢の日本語名に「、」は使えません）。
 // 基本属性A と 基本属性B は、互いの選択肢も選べるよう画面側で自動的に統合されます。
 const materialFields = [
   {
@@ -179,6 +180,7 @@ const materialFields = [
   },
   {
     label: '材質・質感',
+    multiple: true,
     options: [
       ['錆鉄', 'rusted iron'],
       ['陶器', 'ceramic'],
@@ -203,6 +205,9 @@ const materialFields = [
       ['劣化したゴム', 'degraded rubber'],
       ['磨かれた骨', 'polished bone'],
       ['菌糸', 'mycelium'],
+      ['ひび割れた岩', 'cracked rock'],
+      ['溶岩', 'glowing molten lava'],
+      ['溶解質', 'half-dissolved melting matter'],
     ],
   },
   {
