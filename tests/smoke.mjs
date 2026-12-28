@@ -284,7 +284,7 @@ console.log('空間ロケハン (landscape/index.html)');
   const problems = await page.evaluate(() => {
     const list = [];
     const places = fields.place[2].map((o) => o[0]);
-    const known = /^(e\d?-\d?|r.+|s[春夏秋冬|]+|a[^a-z].*|g[123]+|in|out|mass|fly|fresh|big|pot|nowin|open|atrium|tight|hall|polar)$/;
+    const known = /^(e\d?-\d?|r.+|s[春夏秋冬|]+|a[^a-z].*|g[123]+|in|out|mass|fly|fresh|big|pot|nowin|win|open|atrium|tight|hall|polar)$/;
     const rule = (name, text) => words(text).forEach((w) => known.test(w) || list.push(name + ' の条件 ' + w));
     const regions = fields.region[2].map((o) => o[0]);
     const areaNames = new Set();
@@ -307,8 +307,15 @@ console.log('空間ロケハン (landscape/index.html)');
     for (const [place, text] of Object.entries(placeProps)) {
       for (const name of words(text)) if (!propByName.has(name)) list.push(place + ' の味付け ' + name);
     }
+    for (const place of places) {
+      const names = words(placeStructures[place]);
+      if (names.length < 5) list.push('建造物の候補が少ない ' + place);
+      if (new Set(names).size !== names.length) list.push('建造物の候補が重複 ' + place);
+      for (const name of names) if (propByName.get(name)?.category !== '建造物') list.push(place + ' の建造物 ' + name);
+    }
+    for (const place of Object.keys(placeStructures)) if (!places.includes(place)) list.push('場所にない建造物の候補 ' + place);
     if (propByName.size !== propList.length) list.push('味付けの名前が重複');
-    const used = new Set(Object.values(placeProps).flatMap(words));
+    const used = new Set([...Object.values(placeProps), ...Object.values(placeStructures)].flatMap(words));
     for (const item of propList) {
       rule(item.ja, item.rule);
       if (!used.has(item.ja)) list.push('どの場所にも出ない味付け ' + item.ja);
@@ -435,6 +442,42 @@ console.log('空間ロケハン (landscape/index.html)');
   check(neon, '光源を分類つきで選べる');
   check(places.cellar, '地下倉庫は屋内として扱い、天候を入れない');
   check(places.groups, '場所の分類（倉庫・工事現場／海・水辺／山・森／田園・公園）がある');
+
+  // 場所ごとの建造物
+  const structure = await page.evaluate(() => {
+    const row = propRows['建造物'];
+    const names = () => [...row.itemInput.options].map((o) => o.text);
+    setValue('era', '現代');
+    setValue('region', '指定なし');
+    setValue('place', '広場');
+    update();
+    row.modeInput.value = 'self';
+    row.modeInput.dispatchEvent(new Event('change'));
+    const clock = row.item?.ja === '時計台' && $('prompt').value.includes('clock tower');
+    const many = names().length >= 15 && names().includes('凱旋門');
+    row.modeInput.value = 'auto';
+    row.modeInput.dispatchEvent(new Event('change'));
+    setValue('place', '海岸');
+    update();
+    const follows = names().includes('灯台') && !names().includes('凱旋門') && names().includes(row.item.ja);
+    setValue('place', '映画館');
+    update();
+    setValue('view', '内観');
+    update();
+    setValue('area', '映写室');
+    update();
+    const noWindow = !suitable('建造物').some((item) => has(item.rule, 'win') || has(item.rule, 'out'));
+    row.modeInput.value = 'none';
+    row.modeInput.dispatchEvent(new Event('change'));
+    setValue('view', '指定なし');
+    setValue('place', '指定なし');
+    update();
+    return { clock, many, follows, noWindow, place: $('setting').parentElement.contains(row.itemInput) };
+  });
+  check(structure.clock, '広場で建造物に時計台を選べる');
+  check(structure.many && structure.follows, '建造物の候補が場所ごとに変わる');
+  check(structure.noWindow, '窓のない部屋に窓や屋外の建造物を出さない');
+  check(structure.place, '建造物は「舞台」にある');
 
   // ごみ・汚れ・ダメージ
   const dirt = await page.evaluate(() => {

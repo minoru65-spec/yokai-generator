@@ -58,6 +58,7 @@ tests/smoke.mjs         動作確認テスト
 
 - **場所** … `placeGroups` に追加し、`js/landscape-prop-data.js` の `placeProps` に味付けの候補を書く。建造物なら `js/landscape-place-data.js` の `buildings` にグレードと範囲も書く。年代やエリアが限られる場所は `placeRules` に条件を書く
 - **味付け**（アイテム、小物・置物、設置物、動物、植物） … `props` に1行追加し、出したい場所の `placeProps` に名前を足す
+- **場所に加える建造物**（時計台など。「舞台」に表示） … `props` の `建造物` に1行追加し、出したい場所の `placeStructures` に名前を足す。場所を増やしたら `placeStructures` にも候補を書く
 - **静物のモチーフ** … `motifs`。相性のよい組み合わせは `stillSets`
 - 年代・エリア・季節・グレードなどの「条件」の記号は、`js/landscape-place-data.js` と `js/landscape-prop-data.js` の冒頭のコメントを参照
 
