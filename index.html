@@ -22,9 +22,13 @@
             各項目を選択。自由入力は選択内容を上書きします。固定した項目はランダム生成の対象外です。
           </p>
           <div class="actions">
-            <button id="random" class="primary">ランダムに組み合わせる</button
-            ><button id="sheetButton" type="button" aria-pressed="false">キャラクター設定シート</button
+            <button id="random">ランダムに組み合わせる</button
             ><button id="reset">初期設定に戻す</button>
+          </div>
+          <div class="actions">
+            <button id="sheetButton" class="switch" type="button" aria-pressed="false">
+              キャラクター設定シート<span id="sheetState">オフ</span>
+            </button>
             <input id="characterSheet" type="checkbox" hidden />
           </div>
           <div class="settings sheet-settings" id="sheetSettings" hidden>
@@ -37,7 +41,7 @@
             >
             <small id="sheetNote"></small>
             <label
-              >360°ターンアラウンド（動画）<select id="turnaround">
+              >360°ターンアラウンド（Higgsfield用の動画）<select id="turnaround">
                 <option value="">使用しない</option>
                 <option value="on">使用する</option>
               </select></label
@@ -48,7 +52,6 @@
                   <option value="happywan">HappyWAN</option>
                   <option value="seedance">Seedance 2.0 Mini</option>
                   <option value="muse">Muse Video 2.0</option>
-                  <option value="midjourney">Midjourney</option>
                 </select></label
               >
               <label
@@ -241,7 +244,6 @@
           <div class="turn-output" id="turnBox" hidden>
             <h3>360°ターンアラウンド（動画）用</h3>
             <p class="muted" id="turnNote"></p>
-            <div class="tabs" id="turnSteps" hidden></div>
             <textarea
               class="output"
               id="turnOutput"
@@ -251,13 +253,13 @@
             <div class="actions">
               <button class="primary" id="turnCopy">動画プロンプトをコピー</button
               ><a class="action" id="openTurn" target="_blank" rel="noopener noreferrer"
-></a
+                >Higgsfieldの動画を開く ↗</a
               ><button id="turnDownload">テキスト保存</button>
             </div>
             <div class="notice" id="turnNotice" role="status"></div>
           </div>
           <small
-            >AI・APIへの自動送信は行いません。コピーして各サービスへ貼り付けてください。Midjourney簡易版とHiggsfield用は定型英語の組み合わせで、自由入力・追加指示は原文のままです。Midjourney設定のパラメーターは、Midjourney簡易版と、360°ターンアラウンドのMidjourney用開始画像にだけ付きます。</small
+            >AI・APIへの自動送信は行いません。コピーして各サービスへ貼り付けてください。Midjourney簡易版とHiggsfield用は定型英語の組み合わせで、自由入力・追加指示は原文のままです。Midjourney設定のパラメーターはMidjourney簡易版にだけ付きます。</small
           >
         </section>
       </div>

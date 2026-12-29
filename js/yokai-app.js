@@ -112,8 +112,6 @@ const modes = {
   },
 };
 let beforeSheet = null; // 設定シートをオンにする前の Midjourney 設定
-let turnSteps = [], // 動画用の欄に出すプロンプト
-  turnStep = 0; // そのうち表示中の番号
 let mode = 'chat',
   favoritesOnly = false,
   history = [];
@@ -219,10 +217,23 @@ function getState() {
 }
 
 function applySettings(settings) {
-  beforeSheet = null;
-  for (const key of valueFields) $(key).value = settings[key] ?? defaultSettings[key];
+  for (const key of valueFields) {
+    $(key).value = settings[key] ?? defaultSettings[key];
+    if ($(key).selectedIndex === -1) $(key).value = defaultSettings[key]; // 廃止した選択肢
+  }
   for (const key of toggleFields) $(key).checked = settings[key] ?? defaultSettings[key];
-  if ($('shot').selectedIndex === -1) $('shot').value = defaultSettings.shot;
+  beforeSheet = null;
+  if ($('characterSheet').checked) useSheetMidjourney();
+}
+
+// Midjourney設定を設定シート用に切り替え、オフにしたときに戻す値を覚えておく
+function useSheetMidjourney() {
+  const keys = Object.keys(sheetMidjourney);
+  const already = keys.every((key) => $(key).value === sheetMidjourney[key]);
+  beforeSheet = Object.fromEntries(
+    keys.map((key) => [key, already ? defaultSettings[key] : $(key).value]),
+  );
+  for (const key of keys) $(key).value = sheetMidjourney[key];
 }
 
 function setState(s) {
@@ -320,60 +331,35 @@ function showSettingsWarnings(s) {
 
 const usesTurnaround = (s) => s.characterSheet && s.turnaround === 'on';
 
-// 360°ターンアラウンド動画の英語プロンプト。[見出し, 本文] の並びで、Midjourney だけ3つに分かれる。
-function turnaroundSteps(s, creature, details) {
-  return s.turnModel === 'midjourney'
-    ? midjourneyTurnaround(s, creature, details)
-    : [['動画', turnaroundPrompt(s, creature, details)]];
-}
-function midjourneyTurnaround(s, creature, details) {
-  const { spin, face } = turnaround.midjourney;
-  const fine = s.detailLevel ? `, ${s.detailLevel}-level fine detail` : '';
-  const withParams = (text, parameters) =>
-    text + (s.useMidjourney && parameters ? ' ' + parameters : '');
+// 360°ターンアラウンド動画の英語プロンプト。
+// 妖怪の見た目・背景・照明は参照画像の設定シートに任せ、動画の動きだけを書く（設定シートの文章と重ねない）。
+function turnaroundPrompt(s) {
   return [
-    [
-      '1. 開始画像',
-      withParams(
-        `Full-body front view of one original Japanese yokai, ${creature}, ${details}${fine}, standing on a round white motorized turntable, facing the camera, neutral upright pose, neutral expression, the whole creature and the turntable in frame from head to toe, centered, eye-level camera, ${turnaround.backgrounds[s.sheetBackground]}, a single creature, no props, no text`,
-        params({ ...s, ar: turnaround.ratio }),
-      ),
-    ],
-    [
-      '2. 1周（5秒）',
-      withParams(
-        'The round white turntable carries the creature through exactly one smooth full 360-degree rotation at constant speed, front, side, back, other side, and front again. The creature holds a neutral upright pose and neutral expression and does not step or turn by itself; its chest and shoulders heave with heavy, ragged breathing. Static locked-off camera, full body and turntable always in frame, no zoom, no cuts, unchanged anatomy and lighting',
-        spin,
-      ),
-    ],
-    [
-      '3. 威嚇（延長4秒）',
-      withParams(
-        `The turntable has stopped and the creature faces the camera, still breathing heavily. Its face shifts into a threatening expression: ${s.turnThreat || turnaround.threat}. Static locked-off camera, full body in frame, no zoom, no cuts, unchanged anatomy and lighting`,
-        face,
-      ),
-    ],
-  ];
-}
-function turnaroundPrompt(s, creature, details) {
-  const fine = s.detailLevel ? `, ${s.detailLevel}-level fine detail` : '';
-  return [
-    `A ${turnaround.seconds}-second vertical ${turnaround.ratio} character turnaround video of one original Japanese yokai, ${creature}, ${details}${fine}.`,
-    'Match the attached character reference sheet exactly in anatomy, proportions, colors and materials; show only one creature, never the sheet layout.',
-    `Setting: ${turnaround.backgrounds[s.sheetBackground]}. The creature stands on a round white motorized turntable.`,
-    'Camera: locked-off eye-level full-body shot, the whole creature and the turntable stay in frame from head to toe, no cuts, no zoom, no camera movement.',
-    '0-7 seconds: starting from the front view, the turntable makes exactly one smooth full 360-degree rotation at constant speed, showing the front, side, back and other side. The creature keeps a neutral upright pose and neutral expression and does not step or turn by itself; only its heavy, ragged breathing moves it, the chest and shoulders heaving visibly.',
+    `A ${turnaround.seconds}-second vertical ${turnaround.ratio} turnaround video. The attached character reference sheet is the only source for the creature's design, background and lighting; keep them unchanged from every angle. Show the creature alone, never the sheet layout.`,
+    'It stands on a round white motorized turntable. Locked-off camera with the whole body and the turntable always in frame; no cuts, no zoom.',
+    '0-7 seconds: starting from the front, the turntable makes exactly one smooth 360-degree rotation at constant speed. The creature holds a neutral stance with a calm face and does not step or turn by itself; only heavy, ragged breathing moves it, its chest and shoulders heaving.',
     '7-8 seconds: the turntable stops with the creature facing the camera again, still breathing heavily.',
     `8-10 seconds: its face shifts into a threatening expression: ${s.turnThreat || turnaround.threat}.`,
-    'The anatomy stays identical from every angle. Silent video: no voice, no music, no sound effects. No text, no props, no other characters.',
+    'Silent video: no voice, no music, no sound effects.',
   ].join('\n');
 }
 
+// 設定シートがオンの間は使わない素材か（項目全体、または選んだ選択肢だけ）
+const conflictingField = (d) => sheetConflicts.fields.includes(d.label);
+const conflictingOption = (d, name) => !!sheetConflicts.options[d.label]?.includes(name);
+
 function prompts(s) {
-  const values = s.values.map((v, i) => ({
-    ja: v.custom || v.selected,
-    en: v.custom || joinEnglish(chosenOptions(definitions[i], v.selected).map((o) => o.en)),
-  }));
+  const values = s.values.map((v, i) => {
+    const d = definitions[i];
+    const unused =
+      s.characterSheet &&
+      (conflictingField(d) || (!v.custom && conflictingOption(d, v.selected)));
+    if (unused) return { ja: '', en: '' };
+    return {
+      ja: v.custom || v.selected,
+      en: v.custom || joinEnglish(chosenOptions(d, v.selected).map((o) => o.en)),
+    };
+  });
   const fullSheet = s.characterSheet; // 「キャラクター設定シート」ボタン。構図と通常の背景より優先する
   const background = fullSheet
     ? sheetBackgrounds[s.sheetBackground]
@@ -428,8 +414,9 @@ function prompts(s) {
     background
       ? '画像の背景：' +
         background[0] +
-        (fullSheet ? '。ほかの風景は描かず、' : '。風景は描かず、') +
-        '出現場所は設定の説明だけに使う。'
+        (fullSheet
+          ? '。ほかの風景は描かない。'
+          : '。風景は描かず、出現場所は設定の説明だけに使う。')
       : '',
     s.detailLevel ? '描写の精細さ：' + s.detailLevel + '相当の細部を描写する。' : '',
   ].filter(Boolean);
@@ -450,7 +437,7 @@ function prompts(s) {
   return {
     chat: `以下のイメージワードを融合させ、${design}創造してください。既存の妖怪や怪獣の安易な模倣は避け、単なるパーツの寄せ集めではなく、形態・素材・能力・生態が必然性を持って結び付く設計にしてください。\n\n${entries.join('\n')}\n${s.bodySize ? '体の大きさ：' + s.bodySize + '\n' : ''}構図：${fullSheet ? 'キャラクター設定シート（全身3方向と顔3方向）' : background && shotIndex === 0 ? '全身像' : s.shot}\n${imageNotes.length ? imageNotes.join('\n') + '\n' : ''}${s.extra ? '追加指示：' + s.extra + '\n' : ''}\n【出力形式】\n1. 妖怪の名称（読み方・由来）\n2. 身体構造・体格・特徴的シルエット\n3. 材質・表面のディテール・色彩\n4. 生態・行動・能力の仕組み・弱点\n5. 出現環境・伝承・目撃時の状況\n6. 画像生成AI用英語プロンプト（1段落、${imageDetails}、構図を明記。画像内の文字は不要）\n7. 英語プロンプトの日本語訳\n\n英語プロンプトには --ar などのパラメーターを付けないでください。`,
     hf: base,
-    turn: usesTurnaround(s) ? turnaroundSteps(s, creature, styleDetails + extra) : [],
+    turn: usesTurnaround(s) ? turnaroundPrompt(s) : '',
     mj: base + (parameterText ? ' ' + parameterText : ''),
   };
 }
@@ -459,11 +446,14 @@ function showPromptWarnings(s) {
   const sheet = s.characterSheet;
   const isolated = sheet || !!s.background;
   const place = s.values[5];
-  if (isolated && (place.custom || place.selected))
+  if (!sheet && isolated && (place.custom || place.selected))
     messages.push('背景指定を優先します。出現場所は画像に描きません。');
-  if (mode === 'mj' && sheet && s.useMidjourney && s.tile)
-    messages.push('キャラクター設定シートを優先するため、Tileを省略します。');
-  const freeText = [s.extra, ...s.values.map((value) => value.custom)];
+  const freeText = [
+    s.extra,
+    ...s.values
+      .filter((value, i) => !(sheet && conflictingField(definitions[i])))
+      .map((value) => value.custom),
+  ];
   if (
     isolated &&
     freeText.some((value) =>
@@ -486,8 +476,23 @@ function showPromptWarnings(s) {
 function showSheetSettings(on) {
   $('sheetButton').setAttribute('aria-pressed', String(on));
   $('sheetSettings').hidden = !on;
-  $('normalBackground').hidden = on;
-  $('shot').disabled = on;
+  $('sheetState').textContent = on ? 'オン' : 'オフ';
+  // 矛盾する項目をグレー表示にして、操作できないようにする
+  for (const id of sheetConflicts.settings) {
+    $(id).disabled = on;
+    $(id).closest('.settings > *').classList.toggle('conflict', on);
+  }
+  definitions.forEach((d, i) => {
+    if (conflictingField(d)) {
+      const field = $('f' + i).closest('.field');
+      field.classList.toggle('conflict', on);
+      for (const input of field.querySelectorAll('select, input')) input.disabled = on;
+    } else if (sheetConflicts.options[d.label]) {
+      for (const option of $('f' + i).options)
+        option.disabled = on && conflictingOption(d, option.value);
+      $('f' + i).classList.toggle('conflict', on && conflictingOption(d, getSelected(i)));
+    }
+  });
 }
 // 選んだモデルが対応しない画質は選べないようにする
 function showTurnSettings() {
@@ -497,41 +502,12 @@ function showTurnSettings() {
   if (!model.resolutions.includes($('turnResolution').value))
     $('turnResolution').value = model.resolutions[0];
   $('turnSettings').hidden = $('turnaround').value !== 'on';
-  const midjourney = $('turnModel').value === 'midjourney';
-  $('openTurn').href = midjourney ? turnaround.midjourney.url : turnaround.url;
-  $('openTurn').textContent = midjourney ? 'Midjourneyを開く ↗' : 'Higgsfieldの動画を開く ↗';
-  if (midjourney) {
-    $('turnNote').textContent =
-      `①設定シートの画像を参照に付けて、3:4の開始画像を作る。②その画像を開始フレーム（Start frame）にして、${turnaround.midjourney.sizes[$('turnResolution').value]}で5秒の動画を作る。③文章を変えられる延長（Extend Manual）で4秒足す。合計9秒です（Midjourneyは5秒＋4秒ずつのため10秒ちょうどにはできません）。縦横比は開始画像で決まり、音は付きません。HD（720p）はStandard以上のプランで使えます。`;
-    return;
-  }
   $('turnNote').textContent =
     `Higgsfieldの画面で選ぶ設定：${model.name}／${$('turnResolution').value}／${turnaround.seconds}秒／${turnaround.ratio}／` +
     (model.silent
       ? '音声オフ。'
       : '音声オフの設定は確認できていないため、音が付いたら書き出し後に消してください。') +
     '上のプロンプトで作った設定シートの画像を、参照画像（Reference）として付けてください。';
-}
-function showTurnOutput(steps) {
-  turnSteps = steps;
-  if (!steps[turnStep]) turnStep = 0;
-  $('turnBox').hidden = $('sheetHeading').hidden = !steps.length;
-  $('turnOutput').value = steps[turnStep]?.[1] || '';
-  $('turnSteps').hidden = steps.length < 2;
-  $('turnSteps').replaceChildren(
-    ...steps.map(([name], i) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = name;
-      button.setAttribute('aria-selected', String(i === turnStep));
-      button.onclick = () => {
-        turnStep = i;
-        showTurnOutput(turnSteps);
-        $('turnSteps').children[i].focus();
-      };
-      return button;
-    }),
-  );
 }
 function render() {
   showTurnSettings();
@@ -541,7 +517,8 @@ function render() {
   showPromptWarnings(state);
   const p = prompts(state);
   $('output').value = p[mode];
-  showTurnOutput(p.turn);
+  $('turnOutput').value = p.turn;
+  $('turnBox').hidden = $('sheetHeading').hidden = !p.turn;
   const info = modes[mode];
   for (const key of Object.keys(modes))
     $(key + 'Tab').setAttribute('aria-selected', String(mode === key));
@@ -581,7 +558,9 @@ function validRecord(r) {
       'detailLevel',
     ].every(
       (key) =>
-        s[key] === undefined || [...$(key).options].some((option) => option.value === s[key]),
+        s[key] === undefined ||
+        [...$(key).options].some((option) => option.value === s[key]) ||
+        (key === 'turnModel' && retiredTurnModels.includes(s[key])),
     ) &&
     ['shot', 'extra'].every((key) => typeof s[key] === 'string') &&
     (s.turnThreat === undefined || typeof s.turnThreat === 'string') &&
@@ -668,9 +647,11 @@ function file(name, data, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 $('random').onclick = () => {
+  const sheet = $('characterSheet').checked;
   definitions.forEach((d, i) => {
-    if (!$('l' + i).checked) {
-      const pick = () => d.options[Math.floor(Math.random() * d.options.length)].ja;
+    if (!$('l' + i).checked && !(sheet && conflictingField(d))) {
+      const options = d.options.filter((o) => !(sheet && conflictingOption(d, o.ja)));
+      const pick = () => options[Math.floor(Math.random() * options.length)].ja;
       // 複数選択の項目は1〜2個を選ぶ
       setSelected(i, d.multiple && Math.random() < 0.5 ? pick() + separator + pick() : pick());
       $('c' + i).value = '';
@@ -681,17 +662,12 @@ $('random').onclick = () => {
 };
 $('sheetNote').textContent =
   [...sheetViews.body, ...sheetViews.face].map(([ja]) => ja).join('／') +
-  ' を1枚に並べます。オンの間は「構図」を使わず、Midjourney設定は横長（16:9）・Chaos 0・Weird 0に切り替えます。もう一度押すと元に戻ります。';
+  ' を1枚に並べます。グレーの項目は設定シートと矛盾するため使いません。Midjourney設定は横長（16:9）・Chaos 0・Weird 0に固定します。オフにすると元に戻ります。';
 $('sheetButton').onclick = () => {
   const on = !$('characterSheet').checked;
-  const keys = Object.keys(sheetMidjourney);
-  if (on) {
-    beforeSheet = Object.fromEntries(keys.map((key) => [key, $(key).value]));
-    for (const key of keys) $(key).value = sheetMidjourney[key];
-  } else {
-    // オンの間に手で変えた設定があれば、そのまま残す
-    if (beforeSheet && keys.every((key) => $(key).value === sheetMidjourney[key]))
-      for (const key of keys) $(key).value = beforeSheet[key];
+  if (on) useSheetMidjourney();
+  else {
+    for (const [key, value] of Object.entries(beforeSheet)) $(key).value = value;
     beforeSheet = null;
   }
   $('characterSheet').checked = on;
@@ -764,17 +740,11 @@ async function copyFrom(id, noticeId) {
 }
 $('copy').onclick = () => copyFrom('output', 'notice');
 $('turnCopy').onclick = () => copyFrom('turnOutput', 'turnNotice');
+$('openTurn').href = turnaround.url;
 $('download').onclick = () =>
   file('yokai-prompt.txt', '\ufeff' + $('output').value, 'text/plain;charset=utf-8');
 $('turnDownload').onclick = () =>
-  file(
-    'yokai-turnaround.txt',
-    '\ufeff' +
-      (turnSteps.length > 1
-        ? turnSteps.map(([name, text]) => `【${name}】\n${text}`).join('\n\n')
-        : $('turnOutput').value),
-    'text/plain;charset=utf-8',
-  );
+  file('yokai-turnaround.txt', '\ufeff' + $('turnOutput').value, 'text/plain;charset=utf-8');
 $('save').onclick = () => {
   if (history.length >= 300) {
     notice('履歴上限300件です。不要な履歴を削除してください。');
