@@ -369,12 +369,15 @@ const turnaround = {
 };
 
 // Midjourney のモデルごとに使えるパラメーター（公式ドキュメントの Version / Legacy Features / Raw / Weird に基づく）。
-// キーは index.html の #model の value と一致させます。
+// キーは index.html の #model の value と一致させます。name は画面の表示名、flag は末尾に付けるバージョン指定。
+// V9・niji 8 は 2026-12-29 に公式ドキュメントで確認（niji 8 は V8 系の対応表に準じる）。
 const models = {
-  6.1: { quality: ['0.5', '1', '2'], stop: true, raw: '--style raw' },
-  7: { quality: ['1', '2', '4'], stop: false, raw: '--raw' },
-  8.1: { quality: [], stop: false, raw: '--raw' },
-  8.2: { quality: [], stop: false, raw: '--raw' },
+  6.1: { name: 'V6.1', flag: '--v 6.1', quality: ['0.5', '1', '2'], stop: true, raw: '--style raw' },
+  7: { name: 'V7', flag: '--v 7', quality: ['1', '2', '4'], stop: false, raw: '--raw' },
+  8.1: { name: 'V8.1', flag: '--v 8.1', quality: [], stop: false, raw: '--raw' },
+  8.2: { name: 'V8.2', flag: '--v 8.2', quality: [], stop: false, raw: '--raw' },
+  9: { name: 'V9', flag: '--v 9', quality: [], stop: false, raw: '--raw' },
+  niji8: { name: 'niji 8', flag: '--niji 8', quality: [], stop: false, raw: '--raw' },
 };
 // Midjourney設定のプリセット。キーは index.html の #preset の value と一致させます。
 const presets = {
@@ -411,14 +414,14 @@ const presets = {
 };
 // 各設定の「？」ボタンに表示する説明。キーは index.html の入力欄の id です。
 const help = {
-  model: '対応するパラメーターが変わります。例：V6.1ではStopを使えます。',
+  model: '対応するパラメーターが変わります。例：V6.1ではStopを使えます。niji 8はアニメ・イラスト向けのモデルです。',
   preset:
     '用途に合わせて撮影・生成設定をまとめて変更します。例：図鑑用は演出とばらつきを抑えます。',
   ar: '画像の横と縦の比率です。例：全身立ち絵は9:16。',
   stylize: '作風の強さを0〜1000で調整します。例：75で控えめに。',
   chaos: '候補のばらつきを0〜100で調整します。例：5で構図をそろえやすくします。',
   weird: '奇抜さを0〜3000で調整します。例：650で異形を強調します。',
-  quality: '生成に使う処理量を指定します。例：V6.1の2。V8.1・V8.2では設定できません。',
+  quality: '生成に使う処理量を指定します。例：V6.1の2。V8.1・V8.2・V9・niji 8では設定できません。',
   seed: '生成の出発点を0〜4294967295の整数で指定します。例：42。Weirdは0または空欄にしてください。',
   stop: '生成を途中で止める割合です。例：V6.1の65で65%で停止します。',
   no: '画像から除外したいものをカンマで区切ります。例：text, logo, extra limbs。',
