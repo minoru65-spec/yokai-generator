@@ -413,7 +413,8 @@ function prompts(s) {
   const base = `${fullSheet ? 'Character reference sheet of one original Japanese yokai' : 'An original Japanese yokai'}, ${creature}, ${visualDetails}${extra}`;
   return {
     chat: `以下のイメージワードを融合させ、${design}創造してください。既存の妖怪や怪獣の安易な模倣は避け、単なるパーツの寄せ集めではなく、形態・素材・能力・生態が必然性を持って結び付く設計にしてください。\n\n${entries.join('\n')}\n${s.bodySize ? '体の大きさ：' + s.bodySize + '\n' : ''}構図：${fullSheet ? 'キャラクター設定シート（全身3方向と顔3方向）' : background && shotIndex === 0 ? '全身像' : s.shot}\n${imageNotes.length ? imageNotes.join('\n') + '\n' : ''}${s.extra ? '追加指示：' + s.extra + '\n' : ''}\n【出力形式】\n1. 妖怪の名称（読み方・由来）\n2. 身体構造・体格・特徴的シルエット\n3. 材質・表面のディテール・色彩\n4. 生態・行動・能力の仕組み・弱点\n5. 出現環境・伝承・目撃時の状況\n6. 画像生成AI用英語プロンプト（1段落、${imageDetails}、構図を明記。画像内の文字は不要）\n7. 英語プロンプトの日本語訳\n\n英語プロンプトには --ar などのパラメーターを付けないでください。`,
-    hf: usesTurnaround(s) ? turnaroundPrompt(s, creature, styleDetails + extra) : base,
+    hf: base,
+    turn: usesTurnaround(s) ? turnaroundPrompt(s, creature, styleDetails + extra) : '',
     mj: base + (parameterText ? ' ' + parameterText : ''),
   };
 }
@@ -437,8 +438,6 @@ function showPromptWarnings(s) {
   ) {
     messages.push('自由入力の背景指定が、選択した背景と競合していないか確認してください。');
   }
-  if (usesTurnaround(s) && mode !== 'hf')
-    messages.push('360°ターンアラウンドの指示文は「Higgsfield用」タブに出ます。');
   if (freeText.some((value) => /(^|\s)--[a-z]/i.test(value))) {
     messages.push(
       '自由入力にMidjourneyのパラメーターらしき記述があります。設定欄との重複や競合を確認してください。',
@@ -467,7 +466,7 @@ function showTurnSettings() {
     (model.silent
       ? '音声オフ。'
       : '音声オフの設定は確認できていないため、音が付いたら書き出し後に消してください。') +
-    '先に「使用しない」で設定シートの画像を作り、参照画像（Reference）として付けてください。';
+    '上のプロンプトで作った設定シートの画像を、参照画像（Reference）として付けてください。';
 }
 function render() {
   showTurnSettings();
@@ -477,22 +476,17 @@ function render() {
   showPromptWarnings(state);
   const p = prompts(state);
   $('output').value = p[mode];
-  const info =
-    mode === 'hf' && usesTurnaround(state)
-      ? {
-          name: 'Higgsfield',
-          url: turnaround.url,
-          note: '360°ターンアラウンド動画の指示文です。モデル・画質・秒数・縦横比・音声は、Higgsfieldの画面で選んでください。',
-        }
-      : modes[mode];
+  $('turnOutput').value = p.turn;
+  $('turnBox').hidden = $('sheetHeading').hidden = !p.turn;
+  const info = modes[mode];
   for (const key of Object.keys(modes))
     $(key + 'Tab').setAttribute('aria-selected', String(mode === key));
   $('modeNote').textContent = info.note;
   $('openChat').href = info.url;
   $('openChat').textContent = info.name + 'を開く ↗';
 }
-function notice(msg) {
-  $('notice').textContent = msg;
+function notice(msg, id = 'notice') {
+  $(id).textContent = msg;
 }
 function persist() {
   try {
@@ -681,7 +675,6 @@ for (const key of [...valueFields, ...toggleFields]) {
     ) {
       $('preset').value = '';
     }
-    if (key === 'turnaround' && $('turnaround').value === 'on') mode = 'hf';
     render();
   });
 }
@@ -691,22 +684,27 @@ for (const key of Object.keys(modes)) {
     render();
   };
 }
-$('copy').onclick = async () => {
+async function copyFrom(id, noticeId) {
+  const manual = 'Ctrl+C（MacはCommand+C）でコピーしてください。';
   try {
-    await navigator.clipboard.writeText($('output').value);
-    notice('コピーしました。');
+    await navigator.clipboard.writeText($(id).value);
+    notice('コピーしました。', noticeId);
   } catch (e) {
-    $('output').select();
+    $(id).select();
     try {
-      if (document.execCommand('copy')) notice('コピーしました。');
-      else notice('Ctrl+C（MacはCommand+C）でコピーしてください。');
+      notice(document.execCommand('copy') ? 'コピーしました。' : manual, noticeId);
     } catch (e) {
-      notice('Ctrl+C（MacはCommand+C）でコピーしてください。');
+      notice(manual, noticeId);
     }
   }
-};
+}
+$('copy').onclick = () => copyFrom('output', 'notice');
+$('turnCopy').onclick = () => copyFrom('turnOutput', 'turnNotice');
+$('openTurn').href = turnaround.url;
 $('download').onclick = () =>
   file('yokai-prompt.txt', '\ufeff' + $('output').value, 'text/plain;charset=utf-8');
+$('turnDownload').onclick = () =>
+  file('yokai-turnaround.txt', '\ufeff' + $('turnOutput').value, 'text/plain;charset=utf-8');
 $('save').onclick = () => {
   if (history.length >= 300) {
     notice('履歴上限300件です。不要な履歴を削除してください。');

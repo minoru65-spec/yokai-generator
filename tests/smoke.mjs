@@ -175,16 +175,30 @@ console.log('妖怪ジェネレーター (index.html)');
     '設定シート: ChatGPT用の指示文',
   );
   // 360°ターンアラウンド
-  check(!(await page.isVisible('#turnSettings')), 'ターンアラウンド: 初期値は「使用しない」');
+  check(!(await page.isVisible('#turnSettings')) && !(await page.isVisible('#turnBox')), 'ターンアラウンド: 初期値は「使用しない」');
   await page.click('#hfTab');
   const sheetHf = await output();
-  await page.click('#chatTab');
   await page.selectOption('#turnaround', 'on');
-  const turn = await output();
+  const turnOutput = () => page.inputValue('#turnOutput');
+  const turn = await turnOutput();
   check(
     ['10-second vertical 3:4', 'white motorized turntable', '360-degree rotation', 'ragged breathing', 'bare teeth', 'Silent video'].every((text) => turn.includes(text)) && !turn.includes('--'),
-    'ターンアラウンド: Higgsfield用に動画の指示文が出る',
+    'ターンアラウンド: 動画の指示文が専用の欄に出る',
   );
+  check((await output()) === sheetHf, 'ターンアラウンド: 設定シート用のプロンプトは別の欄に残る');
+  await page.click('#chatTab');
+  check((await turnOutput()) === turn, 'ターンアラウンド: タブを変えても動画の欄は同じ');
+  const copied = await page.evaluate(async () => {
+    const texts = [];
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (text) => texts.push(text) },
+    });
+    await $('turnCopy').onclick();
+    await $('copy').onclick();
+    return texts[0] === $('turnOutput').value && texts[1] === $('output').value && $('turnNotice').textContent === 'コピーしました。';
+  });
+  check(copied, 'ターンアラウンド: 画像用と動画用を別々にコピーできる');
   await page.selectOption('#turnResolution', '480p');
   await page.selectOption('#turnModel', 'muse');
   check(
@@ -193,7 +207,7 @@ console.log('妖怪ジェネレーター (index.html)');
   );
   await page.fill('#turnThreat', '舌を垂らしてにらむ');
   check(
-    (await output()).includes('舌を垂らしてにらむ') && !(await output()).includes('bare teeth'),
+    (await turnOutput()).includes('舌を垂らしてにらむ') && !(await turnOutput()).includes('bare teeth'),
     'ターンアラウンド: 威嚇の表情を自由に書ける',
   );
   const turnData = await page.evaluate(() => {
@@ -213,7 +227,7 @@ console.log('妖怪ジェネレーター (index.html)');
   check(turnData.keys, 'ターンアラウンド: モデルと背景がデータと一致');
   check(turnData.restored, 'ターンアラウンド: 設定を保存・復元できる');
   await page.selectOption('#turnaround', '');
-  check((await output()) === sheetHf, 'ターンアラウンド: 使用しないと設定シートのプロンプトに戻る');
+  check(!(await page.isVisible('#turnBox')), 'ターンアラウンド: 使用しないと動画の欄が消える');
   // 後の確認のために初期状態の設定シートへ戻す
   await page.click('#reset');
   await page.click('#sheetButton');
@@ -498,6 +512,9 @@ console.log('空間ロケハン (landscape/index.html)');
     update();
     row.modeInput.value = 'self';
     row.modeInput.dispatchEvent(new Event('change'));
+    // 前の確認のランダム生成で選ばれた建造物が残ることがあるので、時計台を選び直す
+    row.itemInput.value = [...row.itemInput.options].find((o) => o.text === '時計台').value;
+    row.itemInput.dispatchEvent(new Event('change'));
     const clock = row.item?.ja === '時計台' && $('prompt').value.includes('clock tower');
     const many = names().length >= 15 && names().includes('凱旋門');
     row.modeInput.value = 'auto';
