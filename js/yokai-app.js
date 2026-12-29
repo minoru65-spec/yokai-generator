@@ -112,6 +112,8 @@ const modes = {
   },
 };
 let beforeSheet = null; // 設定シートをオンにする前の Midjourney 設定
+let turnSteps = [], // 動画用の欄に出すプロンプト
+  turnStep = 0; // そのうち表示中の番号
 let mode = 'chat',
   favoritesOnly = false,
   history = [];
@@ -318,7 +320,41 @@ function showSettingsWarnings(s) {
 
 const usesTurnaround = (s) => s.characterSheet && s.turnaround === 'on';
 
-// 360°ターンアラウンド動画の英語プロンプト。
+// 360°ターンアラウンド動画の英語プロンプト。[見出し, 本文] の並びで、Midjourney だけ3つに分かれる。
+function turnaroundSteps(s, creature, details) {
+  return s.turnModel === 'midjourney'
+    ? midjourneyTurnaround(s, creature, details)
+    : [['動画', turnaroundPrompt(s, creature, details)]];
+}
+function midjourneyTurnaround(s, creature, details) {
+  const { spin, face } = turnaround.midjourney;
+  const fine = s.detailLevel ? `, ${s.detailLevel}-level fine detail` : '';
+  const withParams = (text, parameters) =>
+    text + (s.useMidjourney && parameters ? ' ' + parameters : '');
+  return [
+    [
+      '1. 開始画像',
+      withParams(
+        `Full-body front view of one original Japanese yokai, ${creature}, ${details}${fine}, standing on a round white motorized turntable, facing the camera, neutral upright pose, neutral expression, the whole creature and the turntable in frame from head to toe, centered, eye-level camera, ${turnaround.backgrounds[s.sheetBackground]}, a single creature, no props, no text`,
+        params({ ...s, ar: turnaround.ratio }),
+      ),
+    ],
+    [
+      '2. 1周（5秒）',
+      withParams(
+        'The round white turntable carries the creature through exactly one smooth full 360-degree rotation at constant speed, front, side, back, other side, and front again. The creature holds a neutral upright pose and neutral expression and does not step or turn by itself; its chest and shoulders heave with heavy, ragged breathing. Static locked-off camera, full body and turntable always in frame, no zoom, no cuts, unchanged anatomy and lighting',
+        spin,
+      ),
+    ],
+    [
+      '3. 威嚇（延長4秒）',
+      withParams(
+        `The turntable has stopped and the creature faces the camera, still breathing heavily. Its face shifts into a threatening expression: ${s.turnThreat || turnaround.threat}. Static locked-off camera, full body in frame, no zoom, no cuts, unchanged anatomy and lighting`,
+        face,
+      ),
+    ],
+  ];
+}
 function turnaroundPrompt(s, creature, details) {
   const fine = s.detailLevel ? `, ${s.detailLevel}-level fine detail` : '';
   return [
@@ -414,7 +450,7 @@ function prompts(s) {
   return {
     chat: `以下のイメージワードを融合させ、${design}創造してください。既存の妖怪や怪獣の安易な模倣は避け、単なるパーツの寄せ集めではなく、形態・素材・能力・生態が必然性を持って結び付く設計にしてください。\n\n${entries.join('\n')}\n${s.bodySize ? '体の大きさ：' + s.bodySize + '\n' : ''}構図：${fullSheet ? 'キャラクター設定シート（全身3方向と顔3方向）' : background && shotIndex === 0 ? '全身像' : s.shot}\n${imageNotes.length ? imageNotes.join('\n') + '\n' : ''}${s.extra ? '追加指示：' + s.extra + '\n' : ''}\n【出力形式】\n1. 妖怪の名称（読み方・由来）\n2. 身体構造・体格・特徴的シルエット\n3. 材質・表面のディテール・色彩\n4. 生態・行動・能力の仕組み・弱点\n5. 出現環境・伝承・目撃時の状況\n6. 画像生成AI用英語プロンプト（1段落、${imageDetails}、構図を明記。画像内の文字は不要）\n7. 英語プロンプトの日本語訳\n\n英語プロンプトには --ar などのパラメーターを付けないでください。`,
     hf: base,
-    turn: usesTurnaround(s) ? turnaroundPrompt(s, creature, styleDetails + extra) : '',
+    turn: usesTurnaround(s) ? turnaroundSteps(s, creature, styleDetails + extra) : [],
     mj: base + (parameterText ? ' ' + parameterText : ''),
   };
 }
@@ -461,12 +497,41 @@ function showTurnSettings() {
   if (!model.resolutions.includes($('turnResolution').value))
     $('turnResolution').value = model.resolutions[0];
   $('turnSettings').hidden = $('turnaround').value !== 'on';
+  const midjourney = $('turnModel').value === 'midjourney';
+  $('openTurn').href = midjourney ? turnaround.midjourney.url : turnaround.url;
+  $('openTurn').textContent = midjourney ? 'Midjourneyを開く ↗' : 'Higgsfieldの動画を開く ↗';
+  if (midjourney) {
+    $('turnNote').textContent =
+      `①設定シートの画像を参照に付けて、3:4の開始画像を作る。②その画像を開始フレーム（Start frame）にして、${turnaround.midjourney.sizes[$('turnResolution').value]}で5秒の動画を作る。③文章を変えられる延長（Extend Manual）で4秒足す。合計9秒です（Midjourneyは5秒＋4秒ずつのため10秒ちょうどにはできません）。縦横比は開始画像で決まり、音は付きません。HD（720p）はStandard以上のプランで使えます。`;
+    return;
+  }
   $('turnNote').textContent =
     `Higgsfieldの画面で選ぶ設定：${model.name}／${$('turnResolution').value}／${turnaround.seconds}秒／${turnaround.ratio}／` +
     (model.silent
       ? '音声オフ。'
       : '音声オフの設定は確認できていないため、音が付いたら書き出し後に消してください。') +
     '上のプロンプトで作った設定シートの画像を、参照画像（Reference）として付けてください。';
+}
+function showTurnOutput(steps) {
+  turnSteps = steps;
+  if (!steps[turnStep]) turnStep = 0;
+  $('turnBox').hidden = $('sheetHeading').hidden = !steps.length;
+  $('turnOutput').value = steps[turnStep]?.[1] || '';
+  $('turnSteps').hidden = steps.length < 2;
+  $('turnSteps').replaceChildren(
+    ...steps.map(([name], i) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = name;
+      button.setAttribute('aria-selected', String(i === turnStep));
+      button.onclick = () => {
+        turnStep = i;
+        showTurnOutput(turnSteps);
+        $('turnSteps').children[i].focus();
+      };
+      return button;
+    }),
+  );
 }
 function render() {
   showTurnSettings();
@@ -476,8 +541,7 @@ function render() {
   showPromptWarnings(state);
   const p = prompts(state);
   $('output').value = p[mode];
-  $('turnOutput').value = p.turn;
-  $('turnBox').hidden = $('sheetHeading').hidden = !p.turn;
+  showTurnOutput(p.turn);
   const info = modes[mode];
   for (const key of Object.keys(modes))
     $(key + 'Tab').setAttribute('aria-selected', String(mode === key));
@@ -700,11 +764,17 @@ async function copyFrom(id, noticeId) {
 }
 $('copy').onclick = () => copyFrom('output', 'notice');
 $('turnCopy').onclick = () => copyFrom('turnOutput', 'turnNotice');
-$('openTurn').href = turnaround.url;
 $('download').onclick = () =>
   file('yokai-prompt.txt', '\ufeff' + $('output').value, 'text/plain;charset=utf-8');
 $('turnDownload').onclick = () =>
-  file('yokai-turnaround.txt', '\ufeff' + $('turnOutput').value, 'text/plain;charset=utf-8');
+  file(
+    'yokai-turnaround.txt',
+    '\ufeff' +
+      (turnSteps.length > 1
+        ? turnSteps.map(([name, text]) => `【${name}】\n${text}`).join('\n\n')
+        : $('turnOutput').value),
+    'text/plain;charset=utf-8',
+  );
 $('save').onclick = () => {
   if (history.length >= 300) {
     notice('履歴上限300件です。不要な履歴を削除してください。');

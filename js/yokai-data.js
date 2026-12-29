@@ -335,7 +335,7 @@ const sheetBackgrounds = {
 // 設定シートをオンにしたときの Midjourney 設定。横長にし、絵ごとのばらつきを抑えます。
 const sheetMidjourney = { preset: '', ar: '16:9', chaos: '0', weird: '0' };
 
-// Higgsfield用の動画「360°ターンアラウンド」。
+// 動画「360°ターンアラウンド」（Higgsfield と Midjourney 用）。
 const turnaround = {
   seconds: 10,
   ratio: '3:4',
@@ -346,6 +346,15 @@ const turnaround = {
     happywan: { name: 'HappyWAN', resolutions: ['480p', '720p'], silent: true },
     seedance: { name: 'Seedance 2.0 Mini', resolutions: ['480p', '720p'], silent: true },
     muse: { name: 'Muse Video 2.0', resolutions: ['720p'], silent: false },
+    midjourney: { name: 'Midjourney', resolutions: ['480p', '720p'], silent: true },
+  },
+  // Midjourney の動画は1本5秒で、延長は4秒ずつ。文章だけでは作れず、開始画像が必要。
+  // （2026-12-29 に公式ドキュメント Video で確認）
+  midjourney: {
+    url: 'https://www.midjourney.com/',
+    sizes: { '480p': 'SD（480p）', '720p': 'HD（720p）' },
+    spin: '--motion high --raw',
+    face: '--motion low --raw',
   },
   // 背景。キーは sheetBackgrounds と一致させます。
   backgrounds: {
@@ -419,7 +428,7 @@ const help = {
   sheetBackground: '設定シートの背景です。例：地下倉庫なら、すべての絵の後ろに同じ一角を描きます。',
   turnaround:
     '設定シートの妖怪が回転台で1周する動画の指示文を、設定シート用とは別の欄に出します。例：「使用する」で3:4・10秒・音なしの動画。',
-  turnModel: 'Higgsfieldで使う動画モデルです。例：Muse Video 2.0は720pだけに対応します。',
+  turnModel: '動画を作るモデルです。Midjourney以外はHiggsfieldで使います。例：Muse Video 2.0は720pだけに対応します。Midjourneyは開始画像・1周・威嚇の3つに分けて出します。',
   turnResolution: '動画の画質です。例：試し撮りは480p、仕上げは720p。',
   turnThreat:
     '1周した後の表情を自由に書けます。例：口を耳まで裂き、舌を垂らしてにらむ。空欄なら標準の威嚇を使います。',

@@ -210,6 +210,25 @@ console.log('妖怪ジェネレーター (index.html)');
     (await turnOutput()).includes('舌を垂らしてにらむ') && !(await turnOutput()).includes('bare teeth'),
     'ターンアラウンド: 威嚇の表情を自由に書ける',
   );
+  await page.fill('#turnThreat', '');
+  await page.selectOption('#turnModel', 'midjourney');
+  const mjSteps = [];
+  for (let i = 0; i < 3; i++) {
+    await page.click(`#turnSteps button:nth-child(${i + 1})`);
+    mjSteps.push(await turnOutput());
+  }
+  check(
+    mjSteps[0].includes('standing on a round white motorized turntable') && mjSteps[0].includes('--ar 3:4') && !mjSteps[0].includes('--ar 16:9'),
+    'ターンアラウンド: Midjourney用の開始画像は3:4',
+  );
+  check(
+    mjSteps[1].includes('360-degree rotation') && mjSteps[1].endsWith('--motion high --raw') && mjSteps[2].includes('bare teeth') && mjSteps[2].endsWith('--motion low --raw') && !mjSteps.slice(1).some((text) => text.includes('--ar')),
+    'ターンアラウンド: Midjourney用は1周と威嚇に分かれる',
+  );
+  check((await page.getAttribute('#openTurn', 'href')).includes('midjourney.com'), 'ターンアラウンド: Midjourneyを開くリンク');
+  await page.selectOption('#turnModel', 'muse');
+  check(!(await page.isVisible('#turnSteps')) && (await turnOutput()).startsWith('A 10-second'), 'ターンアラウンド: Higgsfield用は1つの指示文に戻る');
+  await page.fill('#turnThreat', '舌を垂らしてにらむ');
   const turnData = await page.evaluate(() => {
     const values = (id) => [...document.getElementById(id).options].map((o) => o.value).join();
     const saved = getState();

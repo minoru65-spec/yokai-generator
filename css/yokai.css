@@ -161,6 +161,9 @@ button[aria-pressed='true'] {
   border-top: 1px solid var(--line);
   margin: 6px 0 14px;
 }
+.tabs[hidden] {
+  display: none;
+}
 .tabs {
   display: flex;
   flex-wrap: wrap;
