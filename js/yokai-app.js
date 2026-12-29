@@ -277,7 +277,7 @@ function params(s) {
     allowed.no && s.no && '--no ' + s.no,
     s.styleRaw && allowed.raw,
     s.tile && !s.characterSheet && '--tile',
-    '--v ' + s.model,
+    models[s.model].flag,
   ]
     .filter(Boolean)
     .join(' ');
@@ -304,7 +304,7 @@ function showSettingsWarnings(s) {
   $('quality').setAttribute('aria-invalid', String(qualityInvalid));
   if (qualityInvalid)
     messages.push('Qualityは ' + model.quality.join('、') + ' から選んでください。');
-  if (s.stop !== '' && !allowed.stop) messages.push('StopはV' + s.model + 'の出力から省略します。');
+  if (s.stop !== '' && !allowed.stop) messages.push('Stopは' + model.name + 'の出力から省略します。');
   if (s.seed !== '' && !allowed.seed)
     messages.push(
       'Weirdが有効なためSeedを省略します。Seedを使う場合はWeirdを0または空欄にしてください。',

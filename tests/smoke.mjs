@@ -94,6 +94,32 @@ console.log('妖怪ジェネレーター (index.html)');
     'Midjourney簡易版プロンプト（パラメーター付き）',
   );
 
+  // Midjourneyモデルごとのバージョン指定と、使えないパラメーターの省略
+  await page.click('summary:text-is("Midjourney設定")');
+  await page.fill('#stop', '50');
+  for (const [value, flag] of [['7', '--v 7'], ['8.1', '--v 8.1'], ['8.2', '--v 8.2'], ['9', '--v 9'], ['niji8', '--niji 8']]) {
+    await page.selectOption('#model', value);
+    const text = await output();
+    check(
+      text.endsWith(' ' + flag) && (text.match(/--(v|niji) /g) || []).length === 1 && !text.includes('--stop') && text.includes('--quality') === (value === '7'),
+      `モデル: ${flag} が付き、使えないパラメーターは付かない`,
+    );
+  }
+  check(await page.isDisabled('#quality') && (await page.textContent('#settingsWarning')).includes('niji 8'), 'モデル: niji 8ではQualityを選べず、Stopの省略を知らせる');
+  check(
+    await page.evaluate(() => {
+      const saved = getState();
+      const valid = validRecord({ id: 'm', date: new Date().toISOString(), favorite: false, state: saved });
+      $('reset').onclick();
+      setState(saved);
+      return valid && getState().model === 'niji8';
+    }),
+    'モデル: 履歴に保存・復元できる',
+  );
+  await page.selectOption('#model', '6.1');
+  await page.fill('#stop', '');
+  await page.click('summary:text-is("Midjourney設定")');
+
   // 材質・質感の複数選択
   await page.click('#f3 summary');
   for (const name of ['ひび割れた岩', '溶岩', '溶解質']) await page.check(`#f3 input[value="${name}"]`);
