@@ -183,9 +183,40 @@ console.log('妖怪ジェネレーター (index.html)');
     '設定シート: 背景は3択でデータと一致',
   );
   check(
-    (await page.isVisible('#sheetBackground')) && !(await page.isVisible('#background')),
-    '設定シート: 専用の背景だけが表示される',
+    (await page.isVisible('#sheetBackground')) && (await page.isDisabled('#background')),
+    '設定シート: 専用の背景だけを選べる',
   );
+  const conflict = await page.evaluate(() => {
+    const ids = [...sheetConflicts.settings, 'f5', 'c5', 'l5'];
+    const labels = definitions.map((d) => d.label);
+    const names =
+      sheetConflicts.fields.every((name) => labels.includes(name)) &&
+      Object.entries(sheetConflicts.options).every(([name, list]) =>
+        list.every((ja) => definitions[labels.indexOf(name)].options.some((o) => o.ja === ja)),
+      );
+    const gray = ids.every((id) => $(id).disabled && $(id).closest('.conflict'));
+    const saved = getState();
+    setSelected(5, '雪山');
+    setSelected(6, '都市伝説の目撃写真');
+    render();
+    const text = Object.values(prompts(getState())).join();
+    const unused = !/雪山|snow-covered|目撃写真|eyewitness/.test(text) && $('f6').classList.contains('conflict');
+    let random = true;
+    for (let i = 0; i < 100; i++) {
+      $('random').onclick();
+      if (getSelected(5) !== '雪山' || getSelected(6) === '都市伝説の目撃写真') random = false;
+    }
+    setState(saved);
+    $('sheetButton').onclick();
+    const back = ids.every((id) => !$(id).disabled && !$(id).closest('.conflict'));
+    $('sheetButton').onclick();
+    return { names, gray, unused, random, back };
+  });
+  check(conflict.names, '設定シート: 矛盾する項目の名前がデータにある');
+  check(conflict.gray && conflict.back, '設定シート: 矛盾する項目はオンの間だけグレーになる');
+  check(conflict.unused, '設定シート: 矛盾する項目はプロンプトに入らない');
+  check(conflict.random, '設定シート: ランダムでは矛盾する項目を変えない・選ばない');
+  check((await page.textContent('#sheetState')) === 'オン', '設定シート: ボタンにオンと表示される');
   const sheetMj = await output();
   check(
     ['full-body front view', 'full-body side profile view', 'full-body back view', 'face front view', 'face side profile view', 'white cyclorama', '--ar 16:9'].every((text) => sheetMj.includes(text)),
@@ -211,6 +242,18 @@ console.log('妖怪ジェネレーター (index.html)');
     ['10-second vertical 3:4', 'white motorized turntable', '360-degree rotation', 'ragged breathing', 'bare teeth', 'Silent video'].every((text) => turn.includes(text)) && !turn.includes('--'),
     'ターンアラウンド: 動画の指示文が専用の欄に出る',
   );
+  const overlap = await page.evaluate(() => {
+    definitions.forEach((d, i) => setSelected(i, d.options[0].ja));
+    $('extra').value = 'extra test phrase';
+    render();
+    const p = prompts(getState());
+    const found = p.hf.split(/, |: /).filter((phrase) => p.turn.includes(phrase));
+    definitions.forEach((d, i) => setSelected(i, ''));
+    $('extra').value = '';
+    render();
+    return found;
+  });
+  check(overlap.length === 0, 'ターンアラウンド: 設定シートの文章と重複しない ' + overlap.join(' / '));
   check((await output()) === sheetHf, 'ターンアラウンド: 設定シート用のプロンプトは別の欄に残る');
   await page.click('#chatTab');
   check((await turnOutput()) === turn, 'ターンアラウンド: タブを変えても動画の欄は同じ');
@@ -236,25 +279,6 @@ console.log('妖怪ジェネレーター (index.html)');
     (await turnOutput()).includes('舌を垂らしてにらむ') && !(await turnOutput()).includes('bare teeth'),
     'ターンアラウンド: 威嚇の表情を自由に書ける',
   );
-  await page.fill('#turnThreat', '');
-  await page.selectOption('#turnModel', 'midjourney');
-  const mjSteps = [];
-  for (let i = 0; i < 3; i++) {
-    await page.click(`#turnSteps button:nth-child(${i + 1})`);
-    mjSteps.push(await turnOutput());
-  }
-  check(
-    mjSteps[0].includes('standing on a round white motorized turntable') && mjSteps[0].includes('--ar 3:4') && !mjSteps[0].includes('--ar 16:9'),
-    'ターンアラウンド: Midjourney用の開始画像は3:4',
-  );
-  check(
-    mjSteps[1].includes('360-degree rotation') && mjSteps[1].endsWith('--motion high --raw') && mjSteps[2].includes('bare teeth') && mjSteps[2].endsWith('--motion low --raw') && !mjSteps.slice(1).some((text) => text.includes('--ar')),
-    'ターンアラウンド: Midjourney用は1周と威嚇に分かれる',
-  );
-  check((await page.getAttribute('#openTurn', 'href')).includes('midjourney.com'), 'ターンアラウンド: Midjourneyを開くリンク');
-  await page.selectOption('#turnModel', 'muse');
-  check(!(await page.isVisible('#turnSteps')) && (await turnOutput()).startsWith('A 10-second'), 'ターンアラウンド: Higgsfield用は1つの指示文に戻る');
-  await page.fill('#turnThreat', '舌を垂らしてにらむ');
   const turnData = await page.evaluate(() => {
     const values = (id) => [...document.getElementById(id).options].map((o) => o.value).join();
     const saved = getState();
@@ -264,12 +288,11 @@ console.log('妖怪ジェネレーター (index.html)');
     setState(saved);
     return {
       keys:
-        values('turnModel') === Object.keys(turnaround.models).join() &&
-        Object.keys(turnaround.backgrounds).join() === Object.keys(sheetBackgrounds).join(),
+        values('turnModel') === Object.keys(turnaround.models).join(),
       restored: valid && cleared && getState().turnModel === 'muse' && getState().turnaround === 'on',
     };
   });
-  check(turnData.keys, 'ターンアラウンド: モデルと背景がデータと一致');
+  check(turnData.keys, 'ターンアラウンド: モデルがデータと一致');
   check(turnData.restored, 'ターンアラウンド: 設定を保存・復元できる');
   await page.selectOption('#turnaround', '');
   check(!(await page.isVisible('#turnBox')), 'ターンアラウンド: 使用しないと動画の欄が消える');
@@ -287,12 +310,13 @@ console.log('妖怪ジェネレーター (index.html)');
       (await page.inputValue('#sheetBackground')) === 'none',
     '設定シート: 履歴から復元できる',
   );
-  await page.evaluate(() => {
-    const preset = document.getElementById('preset');
-    preset.value = 'guide';
-    preset.dispatchEvent(new Event('input'));
+  const retiredModel = await page.evaluate(() => {
+    const state = { ...getState(), turnaround: 'on', turnModel: 'midjourney', ar: '9:16' };
+    const valid = validRecord({ id: 'old', date: new Date().toISOString(), favorite: false, state });
+    setState(state);
+    return valid && getState().turnModel === 'happywan' && getState().ar === '16:9';
   });
-  check((await output()).startsWith('Character reference sheet'), '設定シート: プリセットを変えてもオンのまま');
+  check(retiredModel, 'ターンアラウンド: 廃止したMidjourneyの履歴も復元できる');
   await page.click('#reset');
   check((await output()) === beforeSheet, '設定シート: 初期設定に戻すとオフになる');
   // 設定シート追加前に保存した履歴も読める

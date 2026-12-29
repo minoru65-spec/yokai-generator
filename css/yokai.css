@@ -137,9 +137,37 @@ button.primary {
   border-color: var(--accent);
   font-weight: bold;
 }
-button[aria-pressed='true'] {
+/* オン・オフの切り替えボタン。オンのときだけ色がつく */
+.switch {
+  gap: 10px;
+}
+.switch span {
+  border: 1px solid currentColor;
+  border-radius: 99px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+.switch[aria-pressed='true'] {
+  background: var(--accent);
   border-color: var(--accent);
+  color: #21190f;
+  font-weight: bold;
+}
+.switch[aria-pressed='true'] span {
+  background: #21190f;
+  border-color: #21190f;
   color: var(--accent);
+}
+/* 設定シートと矛盾して使わない項目 */
+.conflict {
+  opacity: 0.4;
+}
+.conflict,
+.conflict :disabled {
+  cursor: not-allowed;
+}
+.conflict :disabled {
+  opacity: 1;
 }
 .actions {
   display: flex;
@@ -160,9 +188,6 @@ button[aria-pressed='true'] {
 .turn-output {
   border-top: 1px solid var(--line);
   margin: 6px 0 14px;
-}
-.tabs[hidden] {
-  display: none;
 }
 .tabs {
   display: flex;
