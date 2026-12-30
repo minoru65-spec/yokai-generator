@@ -31,7 +31,7 @@ console.log('妖怪ジェネレーター (index.html)');
 {
   const { page, errors } = await open('index.html');
   const data = await page.evaluate(() => ({
-    fields: [...materialFields.map((f) => [f.label, f.options]), ['動物・昆虫', animalMotifs]],
+    fields: [...materialFields.map((f) => [f.label, f.options]), ['動物・昆虫', animalMotifs], [shapeField.label, shapeField.options]],
     bodySizeCount: document.getElementById('bodySize').options.length,
     bodyScaleCount: bodyScales.length,
     backgroundKeys: Object.keys(backgrounds),
@@ -171,6 +171,55 @@ console.log('妖怪ジェネレーター (index.html)');
   check(styleText, '造形コンセプト: 画風の英語がそのまま入る');
   check(materials.names, '複数選択の項目: 日本語名に「、」がない');
 
+  // 特長的形状
+  const shape = await page.evaluate(() => {
+    const others = definitions.filter((d) => d.label !== shapeField.label).flatMap((d) => d.options);
+    const overlap = shapeField.options.filter(([ja, en]) => others.some((o) => o.ja === ja || o.en === en)).map(([ja]) => ja);
+    const ratios = [...$('shapeRatio').options].map((o) => o.value).join() === Object.keys(shapeRatios).join();
+    const saved = getState();
+    setSelected(shapeIndex, '球、針');
+    render();
+    const off = !/spheres|特長的形状/.test(Object.values(prompts(getState())).join()) && $('shapeDetails').hidden;
+    $('random').onclick();
+    const keep = getSelected(shapeIndex) === '球、針';
+    $('shapeUse').value = 'on';
+    $('shapeRatio').value = '70';
+    render();
+    const p = prompts(getState());
+    const on = p.mj.includes('with distinctive spheres and long needles dominating about 70% of the body') && p.chat.includes('特長的形状：球、針（体の約70%に使う）');
+    let random = true;
+    for (let i = 0; i < 30; i++) {
+      $('random').onclick();
+      if (!getSelected(shapeIndex)) random = false;
+    }
+    setState(saved);
+    return { overlap, ratios, off, keep, on, random };
+  });
+  check(shape.overlap.length === 0, '特長的形状: ほかの項目と重複しない ' + shape.overlap.join('、'));
+  check(shape.ratios, '特長的形状: 割合の選択肢がデータと一致');
+  check(shape.off && shape.keep, '特長的形状: 「なし」ならプロンプトにもランダムにも使わない');
+  check(shape.on && shape.random, '特長的形状: 「あり」なら形と割合が入り、ランダムでも選ばれる');
+  // 微生物を基本属性から動物・昆虫へ移した後の、古い履歴
+  const moved = await page.evaluate(() => {
+    const saved = getState();
+    const blank = () => ({ selected: '', custom: '', locked: false });
+    const restore = (length, set) => {
+      const values = Array.from({ length }, blank);
+      for (const [i, name] of set) values[i].selected = name;
+      const state = { ...saved, values };
+      const ok = validRecord({ id: 'm', date: new Date().toISOString(), favorite: false, state });
+      setState(state);
+      return ok && getState().values.map((v) => v.custom || v.selected);
+    };
+    const nine = restore(9, [[1, '微生物'], [7, '狼']]);
+    const full = restore(9, [[1, '微生物'], [7, '狼'], [8, '狐']]);
+    const seven = restore(7, [[0, '微生物']]);
+    setState(saved);
+    return !nine[1] && nine[8] === '微生物' && full[1] === '微生物' && full[8] === '狐' && !seven[0] && seven[7] === '微生物' &&
+      !definitions[0].options.some((o) => o.ja === '微生物');
+  });
+  check(moved, '微生物: 動物・昆虫に移り、以前の履歴も復元できる');
+
   // キャラクター設定シート
   const beforeSheet = await output();
   await page.click('#sheetButton');
@@ -219,7 +268,7 @@ console.log('妖怪ジェネレーター (index.html)');
   check((await page.textContent('#sheetState')) === 'オン', '設定シート: ボタンにオンと表示される');
   const sheetMj = await output();
   check(
-    ['full-body front view', 'full-body side profile view', 'full-body back view', 'face front view', 'face side profile view', 'white cyclorama', '--ar 16:9'].every((text) => sheetMj.includes(text)),
+    ['full-body front view', 'full-body side profile view', 'full-body back view', 'face front view', 'face side profile view', 'sheet of 7 separate views', 'threatening expression (brow pulled low', 'white cyclorama', '--ar 16:9'].every((text) => sheetMj.includes(text)),
     '設定シート: 全身と顔の各方向、スタジオ背景、横長の指定が入る',
   );
   await page.selectOption('#sheetBackground', 'cellar');
@@ -228,9 +277,43 @@ console.log('妖怪ジェネレーター (index.html)');
   await page.click('#chatTab');
   const sheetChat = await output();
   check(
-    ['全身・背中', '顔・横', '画像の背景：背景なし'].every((text) => sheetChat.includes(text)) && !sheetChat.includes('--ar 16'),
+    ['次の7つの絵', '全身・背中', '顔・横', '顔・正面（威嚇の表情）', '画像の背景：背景なし'].every((text) => sheetChat.includes(text)) && !sheetChat.includes('--ar 16'),
     '設定シート: ChatGPT用の指示文',
   );
+  // 特殊能力の全身画像
+  check(!(await page.isVisible('#abilityBox')), '特殊能力の全身画像: 初期値は「生成しない」');
+  await page.selectOption('#abilityImage', 'on');
+  const ability = await page.evaluate(() => {
+    const field = materialFields.find((f) => f.label === '特殊能力');
+    const every = field.options.every(([ja, en, scene]) => {
+      setSelected(4, ja);
+      render();
+      return scene && $('abilityOutput').value.includes(`${en}. Show ${scene}.`);
+    });
+    definitions.forEach((d, i) => setSelected(i, d.options[0].ja));
+    $('shapeUse').value = 'on';
+    render();
+    const p = prompts(getState());
+    const overlap = p.hf.split(/, |: /).filter((phrase) => p.ability.includes(phrase));
+    const saved = getState();
+    const valid = validRecord({ id: 'a', date: new Date().toISOString(), favorite: false, state: saved });
+    $('reset').onclick();
+    const hidden = $('abilityBox').hidden;
+    setState(saved);
+    const restored = valid && hidden && !$('abilityBox').hidden && JSON.stringify(getState()) === JSON.stringify(saved);
+    $('c4').value = '涙を刃に変える';
+    render();
+    const custom = $('abilityOutput').value.includes('涙を刃に変える') && !$('abilityOutput').value.includes('Show ');
+    $('c4').value = '';
+    definitions.forEach((d, i) => setSelected(i, ''));
+    $('shapeUse').value = $('abilityImage').value = '';
+    render();
+    return { every, overlap, restored, custom };
+  });
+  check(ability.every, '特殊能力の全身画像: すべての能力に場面の英語がある');
+  check(ability.overlap.length === 0, '特殊能力の全身画像: 設定シートの文章と重複しない ' + ability.overlap.join(' / '));
+  check(ability.custom, '特殊能力の全身画像: 自由入力の能力を使う');
+  check(ability.restored, '特殊能力の全身画像・特長的形状: 設定を保存・復元できる');
   // 360°ターンアラウンド
   check(!(await page.isVisible('#turnSettings')) && !(await page.isVisible('#turnBox')), 'ターンアラウンド: 初期値は「使用しない」');
   await page.click('#hfTab');
@@ -279,6 +362,7 @@ console.log('妖怪ジェネレーター (index.html)');
     (await turnOutput()).includes('舌を垂らしてにらむ') && !(await turnOutput()).includes('bare teeth'),
     'ターンアラウンド: 威嚇の表情を自由に書ける',
   );
+  check((await output()).includes('威嚇の表情：舌を垂らしてにらむ'), '設定シート: 威嚇の表情は動画と同じ内容になる');
   const turnData = await page.evaluate(() => {
     const values = (id) => [...document.getElementById(id).options].map((o) => o.value).join();
     const saved = getState();
@@ -324,7 +408,8 @@ console.log('妖怪ジェネレーター (index.html)');
     const state = getState();
     delete state.characterSheet;
     delete state.sheetBackground;
-    for (const key of turnFields) delete state[key];
+    for (const key of [...turnFields, ...subFields]) delete state[key];
+    state.values.pop(); // 特長的形状を追加する前の履歴
     return validRecord({ id: 'old', date: new Date().toISOString(), favorite: false, state });
   });
   check(oldRecord, '以前の形式の履歴も読める');

@@ -40,6 +40,18 @@
               </select></label
             >
             <small id="sheetNote"></small>
+            <label class="wide"
+              >威嚇の表情（任意）<input
+                id="turnThreat"
+                type="text"
+                placeholder="空欄なら標準の威嚇：牙をむき、にらみつける"
+            /></label>
+            <label
+              >特殊能力の全身画像（別に生成）<select id="abilityImage">
+                <option value="">生成しない</option>
+                <option value="on">生成する</option>
+              </select></label
+            >
             <label
               >360°ターンアラウンド（Higgsfield用の動画）<select id="turnaround">
                 <option value="">使用しない</option>
@@ -60,15 +72,29 @@
                   <option selected>720p</option>
                 </select></label
               >
-              <label class="wide"
-                >威嚇の表情（任意）<input
-                  id="turnThreat"
-                  type="text"
-                  placeholder="空欄なら標準の威嚇：牙をむき、にらみつける"
-              /></label>
             </div>
           </div>
           <div class="fields" id="fields"></div>
+          <div class="settings section">
+            <label
+              >特長的形状の有無<select id="shapeUse">
+                <option value="">なし</option>
+                <option value="on">あり</option>
+              </select></label
+            >
+            <div class="settings wide" id="shapeDetails" hidden>
+              <div id="shapeField"></div>
+              <label
+                >特長的形状の割合<select id="shapeRatio">
+                  <option value="10">約10%（ワンポイント）</option>
+                  <option value="30" selected>約30%（目立つ）</option>
+                  <option value="50">約50%（半分）</option>
+                  <option value="70">約70%（大部分）</option>
+                  <option value="90">約90%（ほぼ全身）</option>
+                </select></label
+              >
+            </div>
+          </div>
           <div class="settings section" id="normalBackground">
             <label
               >出現場所の背景<select id="background">
@@ -241,6 +267,22 @@
             ><button id="download">テキスト保存</button><button id="save">履歴に保存</button>
           </div>
           <div class="notice" id="notice" role="status"></div>
+          <div class="turn-output" id="abilityBox" hidden>
+            <h3>特殊能力の全身画像用</h3>
+            <p class="muted">
+              設定シートの画像を作ったあとに使います。その画像を参照画像として付けてください。ChatGPTなら、設定シートを作ったチャットにそのまま貼り付けられます。
+            </p>
+            <textarea
+              class="output"
+              id="abilityOutput"
+              readonly
+              aria-label="特殊能力の全身画像のプロンプト"
+            ></textarea>
+            <div class="actions">
+              <button class="primary" id="abilityCopy">全身画像プロンプトをコピー</button>
+            </div>
+            <div class="notice" id="abilityNotice" role="status"></div>
+          </div>
           <div class="turn-output" id="turnBox" hidden>
             <h3>360°ターンアラウンド（動画）用</h3>
             <p class="muted" id="turnNote"></p>
