@@ -3,7 +3,7 @@
 'use strict';
 
 const originalFieldCount = 7; // 動物・昆虫より前にある素材項目の数
-const toOptions = (pairs) => pairs.map(([ja, en]) => ({ ja, en }));
+const toOptions = (pairs) => pairs.map(([ja, en, scene]) => ({ ja, en, scene }));
 const definitions = [
   ...materialFields.map(({ label, multiple, options }) => ({
     label,
@@ -12,7 +12,9 @@ const definitions = [
   })),
   { label: '動物・昆虫A', options: toOptions(animalMotifs) },
   { label: '動物・昆虫B', options: toOptions(animalMotifs) },
+  { ...shapeField, options: toOptions(shapeField.options) },
 ];
+const shapeIndex = definitions.length - 1;
 // 造形コンセプトの末尾に画風を追加します。
 definitions[6].options.push(...Object.entries(visualStyles).map(([ja, { en }]) => ({ ja, en })));
 // Both basic attributes may be physical, abstract, or environmental.
@@ -25,6 +27,7 @@ const $ = (id) => document.getElementById(id),
   storageKey = 'yokai-generator-history-v1';
 const numberFields = ['stylize', 'chaos', 'weird', 'seed', 'stop'];
 const turnFields = ['turnaround', 'turnModel', 'turnResolution', 'turnThreat'];
+const subFields = ['shapeUse', 'shapeRatio', 'abilityImage'];
 const valueFields = [
   'model',
   'preset',
@@ -35,6 +38,7 @@ const valueFields = [
   'background',
   'sheetBackground',
   ...turnFields,
+  ...subFields,
   'bodySize',
   'detailLevel',
   'shot',
@@ -195,7 +199,8 @@ definitions.forEach((d, i) => {
   custom.placeholder = '自由入力（任意）';
   custom.setAttribute('aria-label', d.label + ' 自由入力');
   div.append(label, sel, custom);
-  (i < originalFieldCount ? fields : $('animalFields')).append(div);
+  const box = i === shapeIndex ? $('shapeField') : i < originalFieldCount ? fields : $('animalFields');
+  box.append(div);
   setSelected(i, ''); // 初期値は「指定なし」
   [sel, custom].forEach((e) => e.addEventListener('input', render));
 });
@@ -249,8 +254,22 @@ function setState(s) {
       if (isAnimal) values[i] = { ...v, selected: '', locked: !!v.custom && v.locked };
     }
   }
-  definitions.forEach((d, i) => {
+  // 「動物・昆虫」に移した選択肢は、空いている動物・昆虫の欄へ。空きがなければ自由入力に残す
+  for (let i = 0; i < 2; i++) {
     const v = values[i];
+    if (!movedToAnimals.includes(v.selected)) continue;
+    const free = [originalFieldCount, originalFieldCount + 1].find(
+      (n) => !values[n].selected && !values[n].custom,
+    );
+    if (v.custom) values[i] = { ...v, selected: '' };
+    else if (free === undefined) values[i] = { ...v, selected: '', custom: v.selected };
+    else {
+      values[free] = { ...v };
+      values[i] = { selected: '', custom: '', locked: false };
+    }
+  }
+  definitions.forEach((d, i) => {
+    const v = values[i] || { selected: '', custom: '' }; // 項目が増える前の履歴
     setSelected(i, v.selected);
     $('c' + i).value = v.custom;
     $('l' + i).checked = !!v.locked;
@@ -339,8 +358,28 @@ function turnaroundPrompt(s) {
     'It stands on a round white motorized turntable. Locked-off camera with the whole body and the turntable always in frame; no cuts, no zoom.',
     '0-7 seconds: starting from the front, the turntable makes exactly one smooth 360-degree rotation at constant speed. The creature holds a neutral stance with a calm face and does not step or turn by itself; only heavy, ragged breathing moves it, its chest and shoulders heaving.',
     '7-8 seconds: the turntable stops with the creature facing the camera again, still breathing heavily.',
-    `8-10 seconds: its face shifts into a threatening expression: ${s.turnThreat || turnaround.threat}.`,
+    `8-10 seconds: its face shifts into the threatening expression shown on the sheet: ${s.turnThreat || turnaround.threat}.`,
     'Silent video: no voice, no music, no sound effects.',
+  ].join('\n');
+}
+
+const usesAbilityImage = (s) => s.characterSheet && s.abilityImage === 'on';
+
+// 「特殊能力の全身画像」の英語プロンプト。見た目・画風・背景は参照画像の設定シートに任せ、能力の場面だけを書く。
+function abilityPrompt(s) {
+  const index = definitions.findIndex((d) => d.label === '特殊能力');
+  const { custom, selected } = s.values[index];
+  const ability = definitions[index].options.find((o) => o.ja === selected);
+  const scene = custom
+    ? custom
+    : ability
+      ? `${ability.en}. Show ${ability.scene}`
+      : 'the one power its design most clearly suggests';
+  return [
+    `One single vertical ${abilityRatio} full-body image. The attached character reference sheet is the only source for the creature's design, art style and background; keep them unchanged and never reproduce the sheet layout.`,
+    `The creature is using its special ability at full power: ${scene}.`,
+    'Make the ability understandable at a glance: a dynamic pose that fits it, the body parts that produce it visibly at work, and clear effects on the space around the body.',
+    'Keep the creature in frame from head to toe, with extra room for the effects. No text.',
   ].join('\n');
 }
 
@@ -352,8 +391,9 @@ function prompts(s) {
   const values = s.values.map((v, i) => {
     const d = definitions[i];
     const unused =
-      s.characterSheet &&
-      (conflictingField(d) || (!v.custom && conflictingOption(d, v.selected)));
+      (i === shapeIndex && s.shapeUse !== 'on') ||
+      (s.characterSheet &&
+        (conflictingField(d) || (!v.custom && conflictingOption(d, v.selected))));
     if (unused) return { ja: '', en: '' };
     return {
       ja: v.custom || v.selected,
@@ -368,11 +408,17 @@ function prompts(s) {
   const scale =
     bodyScales[[...$('bodySize').options].findIndex((option) => option.value === s.bodySize)];
   const animalNames = values
-    .slice(originalFieldCount)
+    .slice(originalFieldCount, shapeIndex)
     .map((value) => value.en)
     .filter(Boolean);
+  const shapeRatio = shapeRatios[s.shapeRatio];
+  const shapes = values[shapeIndex].en;
   const entries = values
-    .map((v, i) => (v.ja ? `${definitions[i].label}：${v.ja}` : ''))
+    .map((v, i) =>
+      v.ja
+        ? `${definitions[i].label}：${v.ja}${i === shapeIndex ? `（体の${shapeRatio[0]}に使う）` : ''}`
+        : '',
+    )
     .filter(Boolean);
   const shots = [
     'full-body environmental portrait',
@@ -383,14 +429,16 @@ function prompts(s) {
   const style = Object.hasOwn(visualStyles, values[6].ja) ? visualStyles[values[6].ja] : null;
   const shotIndex = [...$('shot').options].findIndex((o) => o.value === s.shot);
   let shot = shots[shotIndex] || shots[0];
+  const viewCount = sheetViews.body.length + sheetViews.face.length + 1;
   if (fullSheet)
     shot = [
-      'wide landscape sheet of six separate views of the same single creature',
+      `wide landscape sheet of ${viewCount} separate views of the same single creature`,
       'top row: ' + sheetViews.body.map(([, en]) => en).join(', '),
       'bottom row: ' + sheetViews.face.map(([, en]) => en).join(', '),
+      `last in the bottom row: ${sheetViews.threat[1]} (${s.turnThreat || sheetThreat[1]})`,
       'identical anatomy, proportions, colors and materials in every view',
       'full-body views at the same scale from head to toe',
-      'neutral upright pose, neutral expression, eye-level camera with minimal perspective distortion',
+      'neutral upright pose, neutral expression in every other view, eye-level camera with minimal perspective distortion',
       'evenly spaced without overlap or cropping, no props, no text',
     ].join(', ');
   else if (background && shotIndex === 0) shot = 'full-body portrait';
@@ -409,7 +457,7 @@ function prompts(s) {
   const viewNames = (views) => views.map(([ja]) => ja).join('、');
   const imageNotes = [
     fullSheet
-      ? `同じ妖怪1体を、横長の1枚に次の6つの絵で並べたキャラクター設定シートにする。\n・上段：${viewNames(sheetViews.body)}（同じ縮尺で、頭から足先まで入れる）\n・下段：${viewNames(sheetViews.face)}（細部が分かる大きさ）\n・すべての絵で体の形、比率、色、材質を一致させる。\n・自然な直立姿勢、無表情、目線の高さのカメラ、均一な照明にする。\n・絵どうしを重ねたり、端で切ったりしない。小物と文字は描かない。`
+      ? `同じ妖怪1体を、横長の1枚に次の${viewCount}つの絵で並べたキャラクター設定シートにする。\n・上段：${viewNames(sheetViews.body)}（同じ縮尺で、頭から足先まで入れる）\n・下段：${viewNames([...sheetViews.face, sheetViews.threat])}（細部が分かる大きさ）\n・すべての絵で体の形、比率、色、材質を一致させる。\n・威嚇の表情：${s.turnThreat || sheetThreat[0]}。ほかの絵は無表情にする。\n・自然な直立姿勢、目線の高さのカメラ、均一な照明にする。\n・絵どうしを重ねたり、端で切ったりしない。小物と文字は描かない。`
       : '',
     background
       ? '画像の背景：' +
@@ -431,12 +479,13 @@ function prompts(s) {
     .filter(Boolean)
     .join(', ');
   // Midjourney簡易版とHiggsfield用で共通の英語本文。パラメーターはMidjourney簡易版にだけ付ける。
-  const creature = `${values[0].en || 'an unknown entity'}${values[1].en ? ' fused with the visual embodiment of ' + values[1].en : ''}${animalNames.length ? ', with anatomy inspired by ' + animalNames.join(' and ') : ''}${scale ? ', ' + scale : ''}${values[2].en ? ', ' + values[2].en : ''}${values[3].en ? ', formed from ' + values[3].en : ''}${values[4].en ? ', anatomy visibly adapted for ' + values[4].en : ''}${!background && values[5].en ? ', encountered in a ' + values[5].en : ''}${values[6].en ? ', ' + values[6].en : ''}, coherent unfamiliar anatomy, distinctive silhouette`;
+  const creature = `${values[0].en || 'an unknown entity'}${values[1].en ? ' fused with the visual embodiment of ' + values[1].en : ''}${animalNames.length ? ', with anatomy inspired by ' + animalNames.join(' and ') : ''}${scale ? ', ' + scale : ''}${values[2].en ? ', ' + values[2].en : ''}${values[3].en ? ', formed from ' + values[3].en : ''}${shapes ? `, with distinctive ${shapes} ${shapeRatio[1]}` : ''}${values[4].en ? ', anatomy visibly adapted for ' + values[4].en : ''}${!background && values[5].en ? ', encountered in a ' + values[5].en : ''}${values[6].en ? ', ' + values[6].en : ''}, coherent unfamiliar anatomy, distinctive silhouette`;
   const extra = s.extra ? ', ' + s.extra : '';
   const base = `${fullSheet ? 'Character reference sheet of one original Japanese yokai' : 'An original Japanese yokai'}, ${creature}, ${visualDetails}${extra}`;
   return {
-    chat: `以下のイメージワードを融合させ、${design}創造してください。既存の妖怪や怪獣の安易な模倣は避け、単なるパーツの寄せ集めではなく、形態・素材・能力・生態が必然性を持って結び付く設計にしてください。\n\n${entries.join('\n')}\n${s.bodySize ? '体の大きさ：' + s.bodySize + '\n' : ''}構図：${fullSheet ? 'キャラクター設定シート（全身3方向と顔3方向）' : background && shotIndex === 0 ? '全身像' : s.shot}\n${imageNotes.length ? imageNotes.join('\n') + '\n' : ''}${s.extra ? '追加指示：' + s.extra + '\n' : ''}\n【出力形式】\n1. 妖怪の名称（読み方・由来）\n2. 身体構造・体格・特徴的シルエット\n3. 材質・表面のディテール・色彩\n4. 生態・行動・能力の仕組み・弱点\n5. 出現環境・伝承・目撃時の状況\n6. 画像生成AI用英語プロンプト（1段落、${imageDetails}、構図を明記。画像内の文字は不要）\n7. 英語プロンプトの日本語訳\n\n英語プロンプトには --ar などのパラメーターを付けないでください。`,
+    chat: `以下のイメージワードを融合させ、${design}創造してください。既存の妖怪や怪獣の安易な模倣は避け、単なるパーツの寄せ集めではなく、形態・素材・能力・生態が必然性を持って結び付く設計にしてください。\n\n${entries.join('\n')}\n${s.bodySize ? '体の大きさ：' + s.bodySize + '\n' : ''}構図：${fullSheet ? 'キャラクター設定シート（全身3方向、顔3方向、威嚇の表情）' : background && shotIndex === 0 ? '全身像' : s.shot}\n${imageNotes.length ? imageNotes.join('\n') + '\n' : ''}${s.extra ? '追加指示：' + s.extra + '\n' : ''}\n【出力形式】\n1. 妖怪の名称（読み方・由来）\n2. 身体構造・体格・特徴的シルエット\n3. 材質・表面のディテール・色彩\n4. 生態・行動・能力の仕組み・弱点\n5. 出現環境・伝承・目撃時の状況\n6. 画像生成AI用英語プロンプト（1段落、${imageDetails}、構図を明記。画像内の文字は不要）\n7. 英語プロンプトの日本語訳\n\n英語プロンプトには --ar などのパラメーターを付けないでください。`,
     hf: base,
+    ability: usesAbilityImage(s) ? abilityPrompt(s) : '',
     turn: usesTurnaround(s) ? turnaroundPrompt(s) : '',
     mj: base + (parameterText ? ' ' + parameterText : ''),
   };
@@ -448,6 +497,12 @@ function showPromptWarnings(s) {
   const place = s.values[5];
   if (!sheet && isolated && (place.custom || place.selected))
     messages.push('背景指定を優先します。出現場所は画像に描きません。');
+  const shape = s.values[shapeIndex];
+  if (s.shapeUse === 'on' && !shape.custom && !shape.selected)
+    messages.push('特長的形状が「あり」ですが、形が選ばれていません。');
+  const ability = s.values[definitions.findIndex((d) => d.label === '特殊能力')];
+  if (usesAbilityImage(s) && !ability.custom && !ability.selected)
+    messages.push('特殊能力が指定なしのため、全身画像の能力は画像生成AIに任せます。');
   const freeText = [
     s.extra,
     ...s.values
@@ -518,7 +573,11 @@ function render() {
   const p = prompts(state);
   $('output').value = p[mode];
   $('turnOutput').value = p.turn;
-  $('turnBox').hidden = $('sheetHeading').hidden = !p.turn;
+  $('turnBox').hidden = !p.turn;
+  $('abilityOutput').value = p.ability;
+  $('abilityBox').hidden = !p.ability;
+  $('sheetHeading').hidden = !p.turn && !p.ability;
+  $('shapeDetails').hidden = state.shapeUse !== 'on';
   const info = modes[mode];
   for (const key of Object.keys(modes))
     $(key + 'Tab').setAttribute('aria-selected', String(mode === key));
@@ -546,7 +605,7 @@ function validRecord(r) {
     typeof r.favorite === 'boolean' &&
     s &&
     Array.isArray(s.values) &&
-    [originalFieldCount, definitions.length].includes(s.values.length) &&
+    [originalFieldCount, shapeIndex, definitions.length].includes(s.values.length) &&
     s.values.every((v) => v && typeof v.selected === 'string' && typeof v.custom === 'string') &&
     [
       'background',
@@ -554,6 +613,7 @@ function validRecord(r) {
       'turnaround',
       'turnModel',
       'turnResolution',
+      ...subFields,
       'bodySize',
       'detailLevel',
     ].every(
@@ -580,7 +640,7 @@ function validRecord(r) {
 }
 function recordTitle(r) {
   return (
-    [...r.state.values.slice(0, 2), ...r.state.values.slice(originalFieldCount)]
+    [...r.state.values.slice(0, 2), ...r.state.values.slice(originalFieldCount, shapeIndex)]
       .map((v) => v.custom || v.selected)
       .filter(Boolean)
       .join(' × ') || '未設定'
@@ -649,6 +709,7 @@ function file(name, data, type) {
 $('random').onclick = () => {
   const sheet = $('characterSheet').checked;
   definitions.forEach((d, i) => {
+    if (i === shapeIndex && $('shapeUse').value !== 'on') return;
     if (!$('l' + i).checked && !(sheet && conflictingField(d))) {
       const options = d.options.filter((o) => !(sheet && conflictingOption(d, o.ja)));
       const pick = () => options[Math.floor(Math.random() * options.length)].ja;
@@ -661,7 +722,7 @@ $('random').onclick = () => {
   notice('新しい組み合わせを作成しました。');
 };
 $('sheetNote').textContent =
-  [...sheetViews.body, ...sheetViews.face].map(([ja]) => ja).join('／') +
+  [...sheetViews.body, ...sheetViews.face, sheetViews.threat].map(([ja]) => ja).join('／') +
   ' を1枚に並べます。グレーの項目は設定シートと矛盾するため使いません。Midjourney設定は横長（16:9）・Chaos 0・Weird 0に固定します。オフにすると元に戻ります。';
 $('sheetButton').onclick = () => {
   const on = !$('characterSheet').checked;
@@ -694,7 +755,7 @@ for (const key of [...valueFields, ...toggleFields]) {
         background: $('background').value,
         characterSheet: $('characterSheet').checked,
         sheetBackground: $('sheetBackground').value,
-        ...Object.fromEntries(turnFields.map((name) => [name, $(name).value])),
+        ...Object.fromEntries([...turnFields, ...subFields].map((name) => [name, $(name).value])),
         useMidjourney: $('useMidjourney').checked,
         bodySize: $('bodySize').value,
         detailLevel: $('detailLevel').value,
@@ -707,6 +768,7 @@ for (const key of [...valueFields, ...toggleFields]) {
         'background',
         'sheetBackground',
         ...turnFields,
+        ...subFields,
         'bodySize',
         'detailLevel',
         'extra',
@@ -740,6 +802,7 @@ async function copyFrom(id, noticeId) {
 }
 $('copy').onclick = () => copyFrom('output', 'notice');
 $('turnCopy').onclick = () => copyFrom('turnOutput', 'turnNotice');
+$('abilityCopy').onclick = () => copyFrom('abilityOutput', 'abilityNotice');
 $('openTurn').href = turnaround.url;
 $('download').onclick = () =>
   file('yokai-prompt.txt', '\ufeff' + $('output').value, 'text/plain;charset=utf-8');

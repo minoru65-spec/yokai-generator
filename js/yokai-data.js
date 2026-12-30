@@ -78,8 +78,10 @@ const animalMotifs = [
   ['ムカデ', 'centipede'],
   ['クモ', 'spider'],
   ['サソリ', 'scorpion'],
+  ['微生物', 'microorganisms'],
 ];
 
+// 特殊能力の3つ目は、「特殊能力の全身画像」で描く場面の英語です。
 // 素材の項目。並び順は画面の並び順と、プロンプト組み立て時の番号（0〜6）に対応します。
 // multiple: true の項目は複数選択になります（選択肢の日本語名に「、」は使えません）。
 // 基本属性A と 基本属性B は、互いの選択肢も選べるよう画面側で自動的に統合されます。
@@ -98,6 +100,7 @@ const materialFields = [
       ['雲', 'cloud'],
       ['雷', 'lightning'],
       ['機械', 'machine'],
+      ['サイボーグ', 'cyborg'],
       ['歯車', 'gears'],
       ['自動販売機', 'vending machine'],
       ['信号機', 'traffic light'],
@@ -150,7 +153,6 @@ const materialFields = [
       ['金属疲労', 'metal fatigue'],
       ['根', 'roots'],
       ['羽根', 'feathers'],
-      ['微生物', 'microorganisms'],
     ],
   },
   {
@@ -163,6 +165,7 @@ const materialFields = [
       ['浮遊する断片', 'floating body fragments'],
       ['環状骨格', 'ring-shaped skeleton'],
       ['逆関節', 'reverse-jointed limbs'],
+      ['関節が蝶番', 'exposed hinges in place of every joint'],
       ['触手状の四肢', 'tentacle-like limbs'],
       ['多層外殻', 'layered exoskeleton'],
       ['分裂した胴体', 'segmented torso'],
@@ -213,26 +216,106 @@ const materialFields = [
   {
     label: '特殊能力',
     options: [
-      ['再生', 'regeneration'],
-      ['擬態', 'camouflage'],
-      ['時間停止', 'time suspension'],
-      ['記憶吸収', 'memory absorption'],
-      ['透明化', 'invisibility'],
-      ['影の分離', 'shadow separation'],
-      ['重力反転', 'gravity inversion'],
-      ['音を奪う', 'absorbing sound'],
-      ['物体の風化促進', 'accelerated weathering'],
-      ['夢への侵入', 'dream intrusion'],
-      ['姿の複製', 'self replication'],
-      ['空間の折り曲げ', 'spatial distortion'],
-      ['幻影生成', 'illusion projection'],
-      ['温度吸収', 'heat absorption'],
-      ['金属を操る', 'metal manipulation'],
-      ['植物を成長させる', 'accelerated plant growth'],
-      ['磁力操作', 'magnetic manipulation'],
-      ['身体の断片化', 'body fragmentation'],
-      ['光の吸収', 'light absorption'],
-      ['過去の残像を映す', 'projection of past events'],
+      [
+        '再生',
+        'regeneration',
+        'torn parts of its body knitting back together, with fresh tissue and material growing across the open gaps',
+      ],
+      [
+        '擬態',
+        'camouflage',
+        'half of its body taking on the exact colors and texture of its surroundings while the other half stays plainly visible',
+      ],
+      [
+        '時間停止',
+        'time suspension',
+        'dust, droplets and debris hanging frozen in midair around it while it alone is moving',
+      ],
+      [
+        '記憶吸収',
+        'memory absorption',
+        'faint drifting images of faces and places being pulled into its body as thin glowing strands',
+      ],
+      [
+        '透明化',
+        'invisibility',
+        'its body fading from solid to fully transparent across its length, with light bending along the vanishing outline',
+      ],
+      [
+        '影の分離',
+        'shadow separation',
+        'its shadow peeling away and standing up beside it in a different pose',
+      ],
+      [
+        '重力反転',
+        'gravity inversion',
+        'loose stones, dust and water around it falling upward while it stays firmly planted',
+      ],
+      [
+        '音を奪う',
+        'absorbing sound',
+        'visible ripples in the air bending inward and dying out at its body, leaving a still, empty zone around it',
+      ],
+      [
+        '物体の風化促進',
+        'accelerated weathering',
+        'objects within its reach cracking, rusting and crumbling to dust, worst where it touches them',
+      ],
+      [
+        '夢への侵入',
+        'dream intrusion',
+        'its limbs passing through a rippling veil in the air into a hazy dreamlike scene on the other side',
+      ],
+      [
+        '姿の複製',
+        'self replication',
+        'several identical copies of itself splitting off from its body, still partly joined to the original',
+      ],
+      [
+        '空間の折り曲げ',
+        'spatial distortion',
+        'the space around it folding like paper, with straight lines bending and overlapping at sharp creases',
+      ],
+      [
+        '幻影生成',
+        'illusion projection',
+        'translucent flickering phantoms streaming from its body and surrounding it',
+      ],
+      [
+        '温度吸収',
+        'heat absorption',
+        'frost spreading outward from its feet as streams of heat haze are drawn into its glowing core',
+      ],
+      [
+        '金属を操る',
+        'metal manipulation',
+        'metal scraps and bars floating, bending and wrapping around it at its command',
+      ],
+      [
+        '植物を成長させる',
+        'accelerated plant growth',
+        'roots, vines and flowers bursting out and growing rapidly around it from every point it touches',
+      ],
+      [
+        '磁力操作',
+        'magnetic manipulation',
+        'iron filings and metal fragments lining up in curved magnetic field lines around its body',
+      ],
+      [
+        '身体の断片化',
+        'body fragmentation',
+        'its body separating into many floating pieces that still hold the shape of the whole',
+      ],
+      [
+        '光の吸収',
+        'light absorption',
+        'surrounding light bending into its body and leaving a halo of deep darkness around it',
+      ],
+      [
+        '過去の残像を映す',
+        'projection of past events',
+        'layered ghostly afterimages of past events playing in the air around it',
+      ],
     ],
   },
   {
@@ -283,6 +366,39 @@ const materialFields = [
   },
 ];
 
+// 特長的形状。体のつくり（身体構造）ではなく、体に取り入れる形そのものを選びます（複数選択）。
+// ほかの項目にあるものは入れません（歯車は基本属性、輪は身体構造）。英語は「with distinctive …」に続く名詞です。
+const shapeField = {
+  label: '特長的形状',
+  multiple: true,
+  options: [
+    ['球', 'spheres'],
+    ['円', 'flat circular discs'],
+    ['三角', 'triangles'],
+    ['四角', 'squares'],
+    ['多角形', 'faceted polygons'],
+    ['針', 'long needles'],
+    ['ばね', 'coil springs'],
+    ['円柱', 'cylinders'],
+    ['円錐', 'cones'],
+    ['立方体', 'cubes'],
+    ['ピラミッド形', 'pyramids'],
+    ['渦巻き', 'flat spirals'],
+    ['波形', 'wavy ridges'],
+    ['格子', 'lattice grids'],
+    ['星形', 'star shapes'],
+    ['十字', 'cross shapes'],
+  ],
+};
+// 特長的形状の割合。キーは index.html の #shapeRatio の value と一致させます。[日本語, 英語]
+const shapeRatios = {
+  10: ['約10%', 'as small accents on about 10% of the body'],
+  30: ['約30%', 'covering about 30% of the body'],
+  50: ['約50%', 'covering about half of the body'],
+  70: ['約70%', 'dominating about 70% of the body'],
+  90: ['約90%', 'forming almost the whole body, about 90%'],
+};
+
 // 「体の大きさ」の英語表記。index.html の #bodySize の選択肢と同じ順番に並べます（先頭は「指定なし」）。
 const bodyScales = [
   '',
@@ -319,7 +435,15 @@ const sheetViews = {
     ['顔・斜め前', 'face three-quarter view'],
     ['顔・横', 'face side profile view'],
   ],
+  threat: ['顔・正面（威嚇の表情）', 'face front view with a threatening expression'],
 };
+// 設定シートの威嚇の表情（「威嚇の表情」が空欄のとき）。[日本語, 英語]
+const sheetThreat = [
+  '眉を下げ、目を見開いてにらみ、口を大きく開けて牙をむく',
+  'brow pulled low, wide glaring eyes, upper lip peeled back, jaw open to bare teeth and fangs',
+];
+// 設定シートとは別に作る「特殊能力の全身画像」の縦横比。
+const abilityRatio = '3:4';
 // 設定シートの背景。キーは index.html の #sheetBackground の value と一致させます。[日本語, 英語]
 const sheetBackgrounds = {
   studio: [
@@ -342,6 +466,8 @@ const sheetConflicts = {
   settings: ['background', 'shot', 'tile', ...Object.keys(sheetMidjourney)], // index.html の入力欄の id
 };
 
+// 基本属性から「動物・昆虫」に移した選択肢。古い履歴を復元するときに移し替えます。
+const movedToAnimals = ['微生物'];
 // 廃止した動画モデル。これを使った履歴は、初期値のモデルで復元します。
 const retiredTurnModels = ['midjourney'];
 // Higgsfield用の動画「360°ターンアラウンド」。
@@ -422,12 +548,18 @@ const help = {
   tile: '端がつながる繰り返し模様を作ります。例：和柄の背景素材ならオン。',
   background: '画像の背景を指定します。例：黒で無地の黒背景。出現場所は妖怪の設定に残ります。',
   sheetBackground: '設定シートの背景です。例：地下倉庫なら、すべての絵の後ろに同じ一角を描きます。',
+  abilityImage:
+    '特殊能力を使っている瞬間の全身画像の指示文を、設定シート用とは別の欄に出します。例：重力反転なら、周りの石や水が上へ落ちていく場面。',
+  shapeUse:
+    '球や針など、体に取り入れる目立つ形を加えます。例：「あり」で針を選ぶと、針の形が目立つ妖怪になります。',
+  shapeRatio:
+    '体のどのくらいを特長的形状にするかの目安です。例：10%はワンポイント、90%はほぼ全身。画像では多少ずれます。',
   turnaround:
     '設定シートの妖怪が回転台で1周する動画の指示文を、設定シート用とは別の欄に出します。例：「使用する」で3:4・10秒・音なしの動画。',
   turnModel: 'Higgsfieldで使う動画モデルです。例：Muse Video 2.0は720pだけに対応します。',
   turnResolution: '動画の画質です。例：試し撮りは480p、仕上げは720p。',
   turnThreat:
-    '1周した後の表情を自由に書けます。例：口を耳まで裂き、舌を垂らしてにらむ。空欄なら標準の威嚇を使います。',
+    '設定シートの威嚇の顔と、動画で1周した後の表情に使います。例：口を耳まで裂き、舌を垂らしてにらむ。空欄なら標準の威嚇を使います。',
   bodySize: '妖怪の実際の体格を指定します。例：手のひらサイズ（約10〜20 cm）。',
   detailLevel:
     '描写の精細さの目安です。例：8K相当の細部描写。画像のピクセル数は生成サービス側で調整してください。',
