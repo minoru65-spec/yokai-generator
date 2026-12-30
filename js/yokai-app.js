@@ -170,7 +170,6 @@ function multiSelect(d, i) {
   details.addEventListener('input', () => showSelected(i));
   return details;
 }
-const fields = $('fields');
 definitions.forEach((d, i) => {
   const div = document.createElement('div');
   div.className = 'field';
@@ -199,8 +198,8 @@ definitions.forEach((d, i) => {
   custom.placeholder = '自由入力（任意）';
   custom.setAttribute('aria-label', d.label + ' 自由入力');
   div.append(label, sel, custom);
-  const box = i === shapeIndex ? $('shapeField') : i < originalFieldCount ? fields : $('animalFields');
-  box.append(div);
+  // 項目を置くカテゴリーは、index.html の data-fields に番号で書く
+  document.querySelector(`[data-fields~="${i}"]`).append(div);
   setSelected(i, ''); // 初期値は「指定なし」
   [sel, custom].forEach((e) => e.addEventListener('input', render));
 });
@@ -564,12 +563,43 @@ function showTurnSettings() {
       : '音声オフの設定は確認できていないため、音が付いたら書き出し後に消してください。') +
     '上のプロンプトで作った設定シートの画像を、参照画像（Reference）として付けてください。';
 }
+// 01〜06 の素材・設定のカテゴリー
+const folds = [...document.querySelectorAll('.folds .fold')];
+// カテゴリーを閉じていても分かるように、選んだ内容を見出しに出す
+function showPicked(s) {
+  const picked = (fold) => {
+    if (fold.id === 'foldMidjourney') {
+      if (!s.useMidjourney) return ['使用しない'];
+      return [$('settingsWarning').hidden ? '' : '要確認', models[s.model].name, s.ar];
+    }
+    if (fold.id === 'foldSheet' && !s.characterSheet) return ['オフ'];
+    const names = definitions.map((d, i) => {
+      const input = $('f' + i);
+      if (!fold.contains(input) || input.closest('.conflict')) return '';
+      if (i === shapeIndex && s.shapeUse !== 'on') return '';
+      return s.values[i].custom || s.values[i].selected;
+    });
+    const settings = valueFields.map((key) => {
+      const input = $(key);
+      if (!fold.contains(input) || input.disabled || input.closest('[hidden]')) return '';
+      if (input.value === defaultSettings[key] || key === 'shapeUse') return '';
+      if (key === 'abilityImage') return '特殊能力の全身画像';
+      if (key === 'turnaround') return '360°ターンアラウンド';
+      return input.options ? input.selectedOptions[0].text : input.value.trim();
+    });
+    return [fold.id === 'foldSheet' ? 'オン' : '', ...names, ...settings];
+  };
+  for (const fold of folds)
+    fold.querySelector('.picked').textContent = picked(fold).filter(Boolean).join('・');
+  $('foldSheet').classList.toggle('on', s.characterSheet);
+}
 function render() {
   showTurnSettings();
   const state = getState();
   showSheetSettings(state.characterSheet);
   showSettingsWarnings(state);
   showPromptWarnings(state);
+  showPicked(state);
   const p = prompts(state);
   $('output').value = p[mode];
   $('turnOutput').value = p.turn;
@@ -649,6 +679,7 @@ function recordTitle(r) {
 function showHistory() {
   const box = $('history');
   box.replaceChildren();
+  $('foldHistory').querySelector('.picked').textContent = history.length + '件';
   const rows = history.filter((r) => !favoritesOnly || r.favorite);
   if (!rows.length) {
     box.textContent = favoritesOnly
@@ -827,5 +858,14 @@ $('filter').onclick = () => {
   $('filter').textContent = favoritesOnly ? 'すべて表示' : 'お気に入りのみ表示';
   showHistory();
 };
+const allOpen = () => folds.every((fold) => fold.open);
+$('foldAll').onclick = () => {
+  const open = !allOpen();
+  for (const fold of folds) fold.open = open;
+};
+for (const fold of folds)
+  fold.addEventListener('toggle', () => {
+    $('foldAll').textContent = allOpen() ? 'すべて閉じる' : 'すべて開く';
+  });
 render();
 showHistory();

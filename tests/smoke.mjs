@@ -75,6 +75,42 @@ console.log('妖怪ジェネレーター (index.html)');
   );
   check(data.helpMissing.length === 0, '説明: 対応する入力欄がある ' + data.helpMissing.join(','));
 
+  // カテゴリーの開閉
+  const folds = await page.evaluate(() => {
+    const open = [...document.querySelectorAll('.fold')].filter((fold) => fold.open).map((fold) => fold.id).join();
+    const placed = definitions.every((d, i) => document.querySelectorAll('#f' + i).length === 1 && $('f' + i).closest('.fold'));
+    const saved = getState();
+    $('reset').onclick();
+    const empty = $('foldBasic').querySelector('.picked').textContent === '';
+    setSelected(0, 'サイボーグ');
+    setSelected(5, '雪山');
+    setSelected(shapeIndex, '球');
+    $('bodySize').value = $('bodySize').options[1].value;
+    render();
+    const text = (id) => $(id).querySelector('.picked').textContent;
+    const names = text('foldBasic') === 'サイボーグ' && text('foldPower') === '雪山' && text('foldBody') === $('bodySize').value && text('foldSheet') === 'オフ' && text('foldMidjourney') === 'V6.1・9:16';
+    $('sheetButton').onclick();
+    const sheet = text('foldSheet') === 'オン' && text('foldPower') === '';
+    $('stylize').value = '-1';
+    render();
+    const warned = text('foldMidjourney').startsWith('要確認');
+    $('reset').onclick();
+    setState(saved);
+    return { open, placed, empty, names, sheet, warned };
+  });
+  check(folds.open === 'foldBasic,foldOutput', 'カテゴリー: 最初は01と生成指示だけ開いている');
+  check(folds.placed, 'カテゴリー: すべての素材がどこかに1つずつある');
+  check(folds.empty && folds.names && folds.sheet && folds.warned, 'カテゴリー: 選んだ内容と要確認が見出しに出る');
+  await page.click('#foldBody > summary');
+  check(await page.isVisible('#f2'), 'カテゴリー: 見出しをクリックすると開く');
+  await page.click('#foldAll');
+  check((await page.isVisible('#model')) && (await page.isVisible('#sheetButton')), 'カテゴリー: すべて開く');
+  await page.waitForFunction(() => document.getElementById('foldAll').textContent === 'すべて閉じる');
+  await page.click('#foldAll');
+  check(!(await page.isVisible('#f0')) && (await page.isVisible('#output')), 'カテゴリー: すべて閉じても生成指示は残る');
+  // 以降の確認のため、すべて開いておく
+  await page.evaluate(() => document.querySelectorAll('.fold').forEach((fold) => (fold.open = true)));
+
   const output = () => page.inputValue('#output');
   const first = await output();
   check(
@@ -95,7 +131,6 @@ console.log('妖怪ジェネレーター (index.html)');
   );
 
   // Midjourneyモデルごとのバージョン指定と、使えないパラメーターの省略
-  await page.click('summary:text-is("Midjourney設定")');
   await page.fill('#stop', '50');
   for (const [value, flag] of [['7', '--v 7'], ['8.1', '--v 8.1'], ['8.2', '--v 8.2'], ['9', '--v 9'], ['niji8', '--niji 8']]) {
     await page.selectOption('#model', value);
@@ -118,7 +153,6 @@ console.log('妖怪ジェネレーター (index.html)');
   );
   await page.selectOption('#model', '6.1');
   await page.fill('#stop', '');
-  await page.click('summary:text-is("Midjourney設定")');
 
   // 材質・質感の複数選択
   await page.click('#f3 summary');
