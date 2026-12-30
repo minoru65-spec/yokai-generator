@@ -16,103 +16,31 @@
         <p class="muted">異質な要素を融合し、実在感のある妖怪の設計指示をつくる。</p>
       </header>
       <div class="layout">
-        <section class="panel">
-          <h2>01 / 創造素材</h2>
-          <p class="muted">
-            各項目を選択。自由入力は選択内容を上書きします。固定した項目はランダム生成の対象外です。
-          </p>
-          <div class="actions">
-            <button id="random">ランダムに組み合わせる</button
-            ><button id="reset">初期設定に戻す</button>
-          </div>
-          <div class="actions">
-            <button id="sheetButton" class="switch" type="button" aria-pressed="false">
-              キャラクター設定シート<span id="sheetState">オフ</span>
-            </button>
-            <input id="characterSheet" type="checkbox" hidden />
-          </div>
-          <div class="settings sheet-settings" id="sheetSettings" hidden>
-            <label
-              >設定シートの背景<select id="sheetBackground">
-                <option value="studio">白いホリゾントのスタジオ</option>
-                <option value="cellar">年季の入った何もない地下倉庫の一角</option>
-                <option value="none">背景なし</option>
-              </select></label
-            >
-            <small id="sheetNote"></small>
-            <label class="wide"
-              >威嚇の表情（任意）<input
-                id="turnThreat"
-                type="text"
-                placeholder="空欄なら標準の威嚇：牙をむき、にらみつける"
-            /></label>
-            <label
-              >特殊能力の全身画像（別に生成）<select id="abilityImage">
-                <option value="">生成しない</option>
-                <option value="on">生成する</option>
-              </select></label
-            >
-            <label
-              >360°ターンアラウンド（Higgsfield用の動画）<select id="turnaround">
-                <option value="">使用しない</option>
-                <option value="on">使用する</option>
-              </select></label
-            >
-            <div class="settings" id="turnSettings" hidden>
-              <label
-                >動画モデル<select id="turnModel">
-                  <option value="happywan">HappyWAN</option>
-                  <option value="seedance">Seedance 2.0 Mini</option>
-                  <option value="muse">Muse Video 2.0</option>
-                </select></label
-              >
-              <label
-                >画質<select id="turnResolution">
-                  <option>480p</option>
-                  <option selected>720p</option>
-                </select></label
-              >
+        <div class="folds">
+          <section class="panel">
+            <p class="muted">
+              見出しをクリックすると開きます。自由入力は選択内容を上書きします。固定した項目はランダム生成の対象外です。
+            </p>
+            <div class="actions">
+              <button id="random">ランダムに組み合わせる</button
+              ><button id="reset">初期設定に戻す</button
+              ><button id="foldAll" type="button">すべて開く</button>
             </div>
-          </div>
-          <div class="fields" id="fields"></div>
-          <div class="settings section">
-            <label
-              >特長的形状の有無<select id="shapeUse">
-                <option value="">なし</option>
-                <option value="on">あり</option>
-              </select></label
-            >
-            <div class="settings wide" id="shapeDetails" hidden>
-              <div id="shapeField"></div>
-              <label
-                >特長的形状の割合<select id="shapeRatio">
-                  <option value="10">約10%（ワンポイント）</option>
-                  <option value="30" selected>約30%（目立つ）</option>
-                  <option value="50">約50%（半分）</option>
-                  <option value="70">約70%（大部分）</option>
-                  <option value="90">約90%（ほぼ全身）</option>
-                </select></label
-              >
-            </div>
-          </div>
-          <div class="settings section" id="normalBackground">
-            <label
-              >出現場所の背景<select id="background">
-                <option value="">出現場所に合わせる</option>
-                <option value="none">なし</option>
-                <option value="white">白</option>
-                <option value="blue">青</option>
-                <option value="red">赤</option>
-                <option value="yellow">黄</option>
-                <option value="black">黒</option>
-              </select></label
-            >
-          </div>
-          <h3 class="section">動物・昆虫のモチーフ</h3>
-          <div class="fields" id="animalFields"></div>
-          <details open>
-            <summary>画像の指定</summary>
-            <div class="settings">
+          </section>
+          <details class="panel fold" id="foldBasic" open>
+            <summary>
+              <h2>01 / 基本属性とモチーフ</h2>
+              <span class="picked"></span>
+            </summary>
+            <div class="fields" data-fields="0 1 7 8"></div>
+          </details>
+          <details class="panel fold" id="foldBody">
+            <summary>
+              <h2>02 / 身体と質感</h2>
+              <span class="picked"></span>
+            </summary>
+            <div class="fields" data-fields="2 3"></div>
+            <div class="settings section">
               <label
                 >体の大きさ<select id="bodySize">
                   <option value="">指定なし</option>
@@ -127,12 +55,52 @@
                 </select></label
               >
               <label
-                >描写の精細さ<select id="detailLevel">
-                  <option value="">指定なし</option>
-                  <option>4K</option>
-                  <option>8K</option>
+                >特長的形状の有無<select id="shapeUse">
+                  <option value="">なし</option>
+                  <option value="on">あり</option>
                 </select></label
               >
+              <div class="settings wide" id="shapeDetails" hidden>
+                <div data-fields="9"></div>
+                <label
+                  >特長的形状の割合<select id="shapeRatio">
+                    <option value="10">約10%（ワンポイント）</option>
+                    <option value="30" selected>約30%（目立つ）</option>
+                    <option value="50">約50%（半分）</option>
+                    <option value="70">約70%（大部分）</option>
+                    <option value="90">約90%（ほぼ全身）</option>
+                  </select></label
+                >
+              </div>
+            </div>
+          </details>
+          <details class="panel fold" id="foldPower">
+            <summary>
+              <h2>03 / 能力と出現場所</h2>
+              <span class="picked"></span>
+            </summary>
+            <div class="fields" data-fields="4 5"></div>
+            <div class="settings section">
+              <label
+                >出現場所の背景<select id="background">
+                  <option value="">出現場所に合わせる</option>
+                  <option value="none">なし</option>
+                  <option value="white">白</option>
+                  <option value="blue">青</option>
+                  <option value="red">赤</option>
+                  <option value="yellow">黄</option>
+                  <option value="black">黒</option>
+                </select></label
+              >
+            </div>
+          </details>
+          <details class="panel fold" id="foldLook">
+            <summary>
+              <h2>04 / 造形・構図・追加指示</h2>
+              <span class="picked"></span>
+            </summary>
+            <div class="fields" data-fields="6"></div>
+            <div class="settings section">
               <label
                 >構図<select id="shot">
                   <option>全身像・環境込み</option>
@@ -141,10 +109,80 @@
                   <option>遠景・目撃写真風</option>
                 </select></label
               >
+              <label
+                >描写の精細さ<select id="detailLevel">
+                  <option value="">指定なし</option>
+                  <option>4K</option>
+                  <option>8K</option>
+                </select></label
+              >
+            </div>
+            <label for="extra" class="label section">追加指示（任意）</label
+            ><textarea
+              id="extra"
+              placeholder="例：人間の顔は付けない。手足は非対称。雪の反射光を強調。"
+            ></textarea>
+          </details>
+          <details class="panel fold" id="foldSheet">
+            <summary>
+              <h2>05 / キャラクター設定シート</h2>
+              <span class="picked"></span>
+            </summary>
+            <div class="actions">
+              <button id="sheetButton" class="switch" type="button" aria-pressed="false">
+                キャラクター設定シート<span id="sheetState">オフ</span>
+              </button>
+              <input id="characterSheet" type="checkbox" hidden />
+            </div>
+            <div class="settings sheet-settings" id="sheetSettings" hidden>
+              <label
+                >設定シートの背景<select id="sheetBackground">
+                  <option value="studio">白いホリゾントのスタジオ</option>
+                  <option value="cellar">年季の入った何もない地下倉庫の一角</option>
+                  <option value="none">背景なし</option>
+                </select></label
+              >
+              <small id="sheetNote"></small>
+              <label class="wide"
+                >威嚇の表情（任意）<input
+                  id="turnThreat"
+                  type="text"
+                  placeholder="空欄なら標準の威嚇：牙をむき、にらみつける"
+              /></label>
+              <label
+                >特殊能力の全身画像（別に生成）<select id="abilityImage">
+                  <option value="">生成しない</option>
+                  <option value="on">生成する</option>
+                </select></label
+              >
+              <label
+                >360°ターンアラウンド（Higgsfield用の動画）<select id="turnaround">
+                  <option value="">使用しない</option>
+                  <option value="on">使用する</option>
+                </select></label
+              >
+              <div class="settings" id="turnSettings" hidden>
+                <label
+                  >動画モデル<select id="turnModel">
+                    <option value="happywan">HappyWAN</option>
+                    <option value="seedance">Seedance 2.0 Mini</option>
+                    <option value="muse">Muse Video 2.0</option>
+                  </select></label
+                >
+                <label
+                  >画質<select id="turnResolution">
+                    <option>480p</option>
+                    <option selected>720p</option>
+                  </select></label
+                >
+              </div>
             </div>
           </details>
-          <details>
-            <summary>Midjourney設定</summary>
+          <details class="panel fold" id="foldMidjourney">
+            <summary>
+              <h2>06 / Midjourney設定</h2>
+              <span class="picked"></span>
+            </summary>
             <label
               ><input id="useMidjourney" type="checkbox" checked />
               Midjourneyパラメーターを使用する</label
@@ -236,14 +274,12 @@
               <small id="settingsWarning" class="settings-warning" role="status" hidden></small>
             </fieldset>
           </details>
-          <label for="extra" class="label section">追加指示（任意）</label
-          ><textarea
-            id="extra"
-            placeholder="例：人間の顔は付けない。手足は非対称。雪の反射光を強調。"
-          ></textarea>
-        </section>
-        <section class="panel">
-          <h2>02 / 生成指示</h2>
+        </div>
+        <details class="panel fold" id="foldOutput" open>
+          <summary>
+            <h2>07 / 生成指示</h2>
+            <span class="picked"></span>
+          </summary>
           <h3 id="sheetHeading" hidden>設定シート（画像）用</h3>
           <div class="tabs">
             <button id="chatTab" aria-selected="true">ChatGPT用</button
@@ -303,10 +339,13 @@
           <small
             >AI・APIへの自動送信は行いません。コピーして各サービスへ貼り付けてください。Midjourney簡易版とHiggsfield用は定型英語の組み合わせで、自由入力・追加指示は原文のままです。Midjourney設定のパラメーターはMidjourney簡易版にだけ付きます。</small
           >
-        </section>
+        </details>
       </div>
-      <section class="panel section">
-        <h2>03 / 生成履歴・お気に入り</h2>
+      <details class="panel fold section" id="foldHistory">
+        <summary>
+          <h2>08 / 生成履歴・お気に入り</h2>
+          <span class="picked"></span>
+        </summary>
         <div class="actions">
           <button id="filter">お気に入りのみ表示</button>
         </div>
@@ -316,7 +355,7 @@
             >履歴はこのブラウザ内にだけ保存します。ブラウザのデータを消去すると履歴も消えます。</small
           >
         </p>
-      </section>
+      </details>
     </main>
   </body>
 </html>
