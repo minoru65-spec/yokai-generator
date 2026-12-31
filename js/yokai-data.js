@@ -92,6 +92,8 @@ const materialFields = [
       ['能面', 'Noh theater mask'],
       ['人間', 'human'],
       ['老人', 'elderly human'],
+      ['騎士', 'medieval knight in full plate armor'],
+      ['天使', 'angel'],
       ['影', 'shadow'],
       ['古木', 'ancient tree'],
       ['菌類', 'fungus'],
@@ -179,6 +181,11 @@ const materialFields = [
       ['巨大な単眼', 'single enormous eye'],
       ['頭部と胴体の逆転', 'inverted head and torso'],
       ['空中に連なる輪', 'floating chain of rings'],
+      ['大きな翼', 'enormous wings growing from the back'],
+      [
+        '属性に沿ったマント',
+        'long flowing cape whose material, color and motifs match the nature of the creature itself',
+      ],
     ],
   },
   {
@@ -362,6 +369,10 @@ const materialFields = [
       ['極端なミニマリズム', 'extreme minimalist anatomy'],
       ['不穏な神聖さ', 'ominous sacred presence'],
       ['深海生物的進化', 'deep-sea evolutionary anatomy'],
+      [
+        'ロマネスク',
+        'medieval Romanesque sculpture style, stylized solemn figure with bold carved ornament',
+      ],
     ],
   },
 ];
